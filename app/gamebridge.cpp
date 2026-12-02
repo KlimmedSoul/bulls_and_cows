@@ -99,6 +99,32 @@ void GameBridge::startGame(int len, bool repeat, int limit) {
   }
 }
 
+void GameBridge::applyPreset(int idx) {
+  if (!bc::isValidPresetIdx(idx)) {
+    emit errorOccurred(tr("Неизвестный пресет"));
+    return;
+  }
+  const bc::Preset& p = bc::presetByIdx(idx);
+  // game_.config до старта партии — текущие настройки Setup'а: их читает
+  // length()/allowRepeat(), startGame перезапишет состояние целиком.
+  const bc::GameConfig old = game_.config;
+  game_.config = p.config;
+  if (game_.config.length != old.length) {
+    emit lengthChanged();
+  }
+  if (game_.config.allowRepeat != old.allowRepeat) {
+    emit allowRepeatChanged();
+  }
+  if (attemptLimit_ != p.attemptLimit) {
+    attemptLimit_ = p.attemptLimit;
+    emit attemptLimitChanged();
+  }
+}
+
+int GameBridge::presetForSettings(int len, bool repeat, int limit) const {
+  return bc::presetForSettings(bc::GameConfig{len, repeat}, limit);
+}
+
 void GameBridge::submitGuess(const QString& guess) {
   if (phase_ != Playing) {
     emit errorOccurred(tr("Партия не идёт"));
