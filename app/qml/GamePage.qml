@@ -12,7 +12,6 @@ Page {
     // TypeError в stderr.
     property var win: null
     onWindowChanged: if (game.window) win = game.window
-    readonly property bool solving: bridge.mode === GameBridge.Solving
     // На длинах 7+ колонка попыток уходит в компактный режим без пробелов,
     // иначе столбец распирается и наезжает на Б/К.
     readonly property int attemptW: bridge.length <= 6
@@ -84,18 +83,16 @@ Page {
             RowLayout {
                 spacing: 12
                 Label {
-                    text: game.solving
-                          ? qsTr("Попыток ИИ: %1").arg(bridge.aiAttemptsUsed)
-                          : bridge.attemptLimit > 0
-                            ? qsTr("Попыток %1 / %2").arg(bridge.attemptsUsed).arg(bridge.attemptLimit)
-                            : qsTr("Попыток %1").arg(bridge.attemptsUsed)
-                    color: !game.solving && bridge.attemptLimit > 0
+                    text: bridge.attemptLimit > 0
+                          ? qsTr("Попыток %1 / %2").arg(bridge.attemptsUsed).arg(bridge.attemptLimit)
+                          : qsTr("Попыток %1").arg(bridge.attemptsUsed)
+                    color: bridge.attemptLimit > 0
                            && bridge.attemptLimit - bridge.attemptsUsed <= 2
                            ? game.win.error : game.win.sub
                     font.pixelSize: 12
                 }
                 ProgressBar {
-                    visible: !game.solving && bridge.attemptLimit > 0
+                    visible: bridge.attemptLimit > 0
                     Layout.fillWidth: true
                     from: 0
                     to: bridge.attemptLimit
@@ -106,37 +103,7 @@ Page {
 
             Item { Layout.preferredHeight: 12 }
 
-            // Solving: текущее предположение компьютера
-            ColumnLayout {
-                visible: game.solving
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 4
-                opacity: bridge.aiThinking ? 0.5 : 1
-                Behavior on opacity { NumberAnimation { duration: 180 } }
-                Label {
-                    text: qsTr("Компьютер предполагает")
-                    color: game.win.sub
-                    font.pixelSize: 12
-                }
-                Label {
-                    text: bridge.currentAiGuess !== ""
-                          ? bridge.currentAiGuess.split("").join(" ")
-                          : "• ".repeat(bridge.length).trim()
-                    color: game.win.ink
-                    font.pixelSize: 40
-                    font.bold: true
-                    font.family: game.win.mono
-                }
-                Label {
-                    visible: bridge.aiThinking
-                    text: qsTr("Думаю…")
-                    color: game.win.sub
-                    font.pixelSize: 12
-                }
-            }
-
             RowLayout {
-                visible: !game.solving
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 10
                 Label {
@@ -163,7 +130,6 @@ Page {
             Item { Layout.fillHeight: true }
 
             RowLayout {
-                visible: !game.solving
                 spacing: 8
                 TextField {
                     id: guessField
@@ -192,8 +158,6 @@ Page {
                     id: hintBtn
                     text: qsTr("💡 Подсказка")
                     flat: true
-                    // guessing-only: в solving ряд с вводом скрыт, дублируем явно
-                    visible: !game.solving
                     enabled: !bridge.hintUsed && bridge.phase === GameBridge.Playing
                     onClicked: bridge.requestHint()
                 }
@@ -302,26 +266,16 @@ Page {
         contentItem: ColumnLayout {
             spacing: 12
             Label {
-                text: game.solving
-                      ? bridge.phase === GameBridge.Won ? qsTr("Компьютер победил") : qsTr("Противоречие")
-                      : bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение")
-                color: game.solving
-                       ? bridge.phase === GameBridge.Won ? game.win.error : game.win.success
-                       : bridge.phase === GameBridge.Won ? game.win.success : game.win.error
+                text: bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение")
+                color: bridge.phase === GameBridge.Won ? game.win.success : game.win.error
                 font.pixelSize: 22
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
             }
             Label {
-                text: game.solving
-                      ? bridge.phase === GameBridge.Won
-                        ? qsTr("Компьютер угадал за %1 %2.").arg(bridge.aiAttemptsUsed)
-                            .arg(game.plural(bridge.aiAttemptsUsed, "попытку", "попытки", "попыток"))
-                        : errText.text !== "" ? errText.text
-                            : qsTr("Компьютер не смог продолжить.")
-                      : bridge.phase === GameBridge.Won
-                        ? qsTr("Отгадано за %1 попыток.").arg(bridge.attemptsUsed)
-                        : qsTr("Не отгадано за %1 попыток (лимит).").arg(bridge.attemptsUsed)
+                text: bridge.phase === GameBridge.Won
+                      ? qsTr("Отгадано за %1 попыток.").arg(bridge.attemptsUsed)
+                      : qsTr("Не отгадано за %1 попыток (лимит).").arg(bridge.attemptsUsed)
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
             }
@@ -344,13 +298,7 @@ Page {
                     Layout.fillWidth: true
                     onClicked: {
                         endDialog.close()
-                        if (game.solving) {
-                            // секрет раскрыт — новая партия требует нового числа:
-                            // reset гасит стек до Home, затем Setup с пустым полем секрета
-                            bridge.reset()
-                            game.win.stackView.push("SetupPage.qml", { mode: "solving" })
-                        } else
-                            bridge.startGame(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
+                        bridge.startGame(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
                     }
                 }
                 Button {

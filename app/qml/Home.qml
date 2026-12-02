@@ -3,7 +3,7 @@ import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Экран 1: стартовый — маскот, карточки режимов, заглушка рекордов.
+// Экран 1: стартовый — маскот, карточка режима, заглушка рекордов.
 Page {
     id: home
     objectName: "HomePage"
@@ -11,9 +11,6 @@ Page {
     property var win: null
     onWindowChanged: if (home.window) win = home.window
     readonly property bool wide: width >= 720
-    // Выбор режима карточкой — навигационный контекст для Setup
-    // (Guessing -> startGame, Solving -> startSolving).
-    property string chosenMode: "guessing"
 
     Component.onCompleted: {
         if (!win)
@@ -41,7 +38,7 @@ Page {
         }
 
         GridLayout {
-            columns: home.wide ? 3 : 1
+            columns: home.wide ? 2 : 1
             columnSpacing: 12
             rowSpacing: 10
             Layout.fillWidth: true
@@ -57,26 +54,7 @@ Page {
                 sub: qsTr("Программа загадает число")
                 Layout.fillWidth: true
                 Layout.preferredHeight: home.wide ? 170 : 84
-                onClicked: {
-                    home.chosenMode = "guessing"
-                    home.win.stackView.push("SetupPage.qml", { mode: home.chosenMode })
-                }
-            }
-
-            ModeCard {
-                id: cardSolve
-                objectName: "CardSolve"
-                win: home.win
-                tall: home.wide
-                emoji: "🐄"
-                title: qsTr("Я загадываю")
-                sub: qsTr("Программа будет отгадывать")
-                Layout.fillWidth: true
-                Layout.preferredHeight: home.wide ? 170 : 84
-                onClicked: {
-                    home.chosenMode = "solving"
-                    home.win.stackView.push("SetupPage.qml", { mode: home.chosenMode })
-                }
+                onClicked: home.win.stackView.push("SetupPage.qml")
             }
 
             ModeCard {

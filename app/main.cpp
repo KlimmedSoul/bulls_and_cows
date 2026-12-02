@@ -1,5 +1,3 @@
-#include <cstdlib>
-
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -13,9 +11,6 @@ int main(int argc, char *argv[])
     QQuickStyle::setStyle("Material");
 
     GameBridge bridge;
-    // Служебная прокрутка без задержек для автотестов (в UI не открывается).
-    if (qEnvironmentVariableIsSet("BC_AI_TURBO"))
-        bridge.setSpeed(GameBridge::Turbo);
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("bridge", &bridge);
