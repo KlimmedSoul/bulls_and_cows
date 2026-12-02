@@ -382,16 +382,11 @@ void GameBridge::onThinkTimeout() {
         break;
       case AiLevel::Middle:
       case AiLevel::Master: {
-        // Сыгранные ходы не переоцениваются: их вердикты уже учтены,
-        // повтор был бы потерянным ходом.
-        std::vector<std::string> play;
-        play.reserve(game_.history.size());
-        for (const bc::Feedback& f : game_.history) {
-          play.push_back(f.guess);
-        }
+        // Ход берётся только из live (сыгранные уже исключены из live в
+        // filterConsistent), вектор play ядру не нужен.
         pick = bc::pickExpectedSplit(
             candidates_, live_,
-            aiLevel_ == AiLevel::Middle ? kBudgetMiddle : kBudgetMaster, play,
+            aiLevel_ == AiLevel::Middle ? kBudgetMiddle : kBudgetMaster, {},
             rng_);
         break;
       }

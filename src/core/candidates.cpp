@@ -256,7 +256,7 @@ std::string pickRandomConsistent(const std::vector<std::string>& space,
 std::string pickExpectedSplit(const std::vector<std::string>& space,
                               const std::vector<std::uint32_t>& live,
                               const AiBudget& budget,
-                              const std::vector<std::string>& play,
+                              const std::vector<std::string>& /*play*/,
                               std::mt19937& rng) {
   if (live.empty()) {
     return {};
@@ -290,33 +290,14 @@ std::string pickExpectedSplit(const std::vector<std::string>& space,
     pool = kPoolMin;
   }
 
-  // Пул: половина — согласованные кандидаты, половина — пробные ходы из
-  // всего space (пересечения безвредны); уже сыгранные ходы исключены —
-  // повтор вердикта был бы потерянным ходом.
-  const std::size_t kc = pool / 2 < codes.size() ? pool / 2 : codes.size();
-  const std::size_t kg = pool - kc;
+  // Пул — только согласованные кандидаты из live: названный ход обязан быть
+  // допустимой гипотезой секрета (иначе авто-партия «лжёт» сама себе и live
+  // засоряется невозможным ходом). Пробные строки из всего space для оценки
+  // информации легальны, но победителем стать не могут, а на отборе живых
+  // сказываться не должны — в пул их не берём. Сыгранные ходы уже исключены
+  // из live в filterConsistent, аргумент play не участвует.
   thread_local std::vector<std::size_t> candSample;
-  thread_local std::vector<std::size_t> guessSample;
-  sampleIndices(codes.size(), kc, rng, candSample);
-  sampleIndices(space.size(), kg, rng, guessSample);
-  if (!play.empty()) {
-    // Сыгранных ходов за партию десятки — простой линейный поиск.
-    thread_local std::vector<std::size_t> kept;
-    kept.clear();
-    for (const std::size_t i : guessSample) {
-      bool played = false;
-      for (const std::string& p : play) {
-        if (p == space[i]) {
-          played = true;
-          break;
-        }
-      }
-      if (!played) {
-        kept.push_back(i);
-      }
-    }
-    guessSample.swap(kept);
-  }
+  sampleIndices(codes.size(), pool, rng, candSample);
 
   // Критерий — ожидаемый остаток при равномерном приоритете, с точностью
   // до множителя = Σ n_v² по классам вердиктов. Хранятся budget.topK лучших
@@ -325,8 +306,8 @@ std::string pickExpectedSplit(const std::vector<std::string>& space,
   // идёт по сумме k-го лучшего: отказанный ход заведомо не строже, а его
   // итоговая сумма не меньше текущей — в топ-k он попасть не может.
   std::size_t topK = budget.topK == 0 ? 1 : budget.topK;
-  if (topK > candSample.size() + guessSample.size()) {
-    topK = candSample.size() + guessSample.size();
+  if (topK > candSample.size()) {
+    topK = candSample.size();
   }
   thread_local std::vector<long long> bestSums;
   thread_local std::vector<std::size_t> bestIdxs;
@@ -345,19 +326,6 @@ std::string pickExpectedSplit(const std::vector<std::string>& space,
                                  abandon, classSizes);
     if (r >= 0) {
       insertBest(r, live[ci], topK, found, bestSums, bestIdxs);
-    }
-  }
-  for (const std::size_t gi : guessSample) {
-    std::uint64_t gcode = 0;
-    std::uint64_t gmask = 0;
-    if (!pack(space[gi], len, gcode, gmask)) {
-      continue;  // недопустимая подсказка не участвует в выборе
-    }
-    const long long abandon = found == topK ? bestSums[topK - 1] : -1;
-    const long long r =
-        splitSum(codes, masks, gcode, gmask, len, abandon, classSizes);
-    if (r >= 0) {
-      insertBest(r, gi, topK, found, bestSums, bestIdxs);
     }
   }
 
