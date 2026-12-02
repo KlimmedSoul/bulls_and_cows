@@ -1,0 +1,271 @@
+import QtQuick
+import QtQuick.Window
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Page {
+    id: game
+    readonly property var win: Window.window
+    readonly property int attemptW: bridge.length * 18 + 10
+    readonly property var lastRow: bridge.history.length > 0
+                                   ? bridge.history[bridge.history.length - 1]
+                                   : null
+
+    ListModel { id: rows }
+
+    function plural(n, one, few, many) {
+        const a = n % 100, b = n % 10
+        if (a >= 11 && a <= 14) return many
+        if (b === 1) return one
+        if (b >= 2 && b <= 4) return few
+        return many
+    }
+
+    function syncRows() {
+        const h = bridge.history
+        if (rows.count === h.length - 1) {
+            rows.append(h[h.length - 1])
+        } else {
+            rows.clear()
+            for (let i = 0; i < h.length; ++i)
+                rows.append(h[i])
+        }
+    }
+
+    Component.onCompleted: syncRows()
+
+    Connections {
+        target: bridge
+        function onHistoryChanged() {
+            game.syncRows()
+            guessField.clear()
+        }
+        function onErrorOccurred(message) { errText.text = message }
+        function onPhaseChanged() {
+            if (bridge.phase === bridge.Won || bridge.phase === bridge.Lost)
+                endDialog.open()
+        }
+    }
+
+    GridLayout {
+        anchors.fill: parent
+        anchors.margins: 16
+        columns: game.width >= 600 ? 2 : 1
+        columnSpacing: 24
+        rowSpacing: 16
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.rowSpan: 2
+            Layout.maximumWidth: game.width >= 600 ? 380 : 480
+            spacing: 12
+
+            RowLayout {
+                spacing: 12
+                Label {
+                    text: bridge.attemptLimit > 0
+                          ? qsTr("Попыток %1 / %2").arg(bridge.attemptsUsed).arg(bridge.attemptLimit)
+                          : qsTr("Попыток %1").arg(bridge.attemptsUsed)
+                    color: bridge.attemptLimit > 0 && bridge.attemptLimit - bridge.attemptsUsed <= 2
+                           ? game.win.error : game.win.sub
+                    font.pixelSize: 12
+                }
+                ProgressBar {
+                    visible: bridge.attemptLimit > 0
+                    Layout.fillWidth: true
+                    from: 0
+                    to: bridge.attemptLimit
+                    value: bridge.attemptsUsed
+                    Behavior on value { NumberAnimation { duration: 200 } }
+                }
+            }
+
+            Item { Layout.preferredHeight: 12 }
+
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 10
+                Label {
+                    text: game.lastRow
+                          ? game.lastRow.bulls + " " + game.plural(game.lastRow.bulls, "бык", "быка", "быков")
+                          : "—"
+                    color: game.lastRow ? game.win.bull : game.win.sub
+                    font.pixelSize: 40
+                    font.bold: true
+                    font.family: game.win.mono
+                }
+                Label { text: "·"; color: game.win.sub; font.pixelSize: 40 }
+                Label {
+                    text: game.lastRow
+                          ? game.lastRow.cows + " " + game.plural(game.lastRow.cows, "корова", "коровы", "коров")
+                          : "—"
+                    color: game.lastRow ? game.win.cow : game.win.sub
+                    font.pixelSize: 40
+                    font.bold: true
+                    font.family: game.win.mono
+                }
+            }
+
+            Item { Layout.fillHeight: true }
+
+            RowLayout {
+                spacing: 8
+                TextField {
+                    id: guessField
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 52
+                    maximumLength: bridge.length
+                    inputMethodHints: Qt.ImhDigitsOnly
+                    validator: RegularExpressionValidator { regularExpression: /^[0-9]*$/ }
+                    font.pixelSize: 24
+                    font.family: game.win.mono
+                    horizontalAlignment: TextInput.AlignHCenter
+                    placeholderText: "• ".repeat(bridge.length).trim()
+                    onAccepted: guessBtn.clicked()
+                }
+                Button {
+                    id: guessBtn
+                    text: qsTr("Проверка")
+                    highlighted: true
+                    enabled: guessField.text.length === bridge.length
+                    onClicked: {
+                        errText.text = ""
+                        bridge.submitGuess(guessField.text)
+                    }
+                }
+            }
+
+            Label {
+                id: errText
+                color: game.win.error
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+
+            Button {
+                text: qsTr("Новая игра")
+                flat: true
+                Layout.alignment: Qt.AlignHCenter
+                onClicked: bridge.reset()
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.rowSpan: 2
+            spacing: 6
+
+            RowLayout {
+                spacing: 12
+                Label { text: qsTr("№"); color: game.win.sub; font.pixelSize: 12
+                        Layout.preferredWidth: 28 }
+                Label { text: qsTr("попытка"); color: game.win.sub; font.pixelSize: 12
+                        Layout.preferredWidth: game.attemptW }
+                Label { text: qsTr("Б"); color: game.win.bull; font.pixelSize: 12
+                        Layout.preferredWidth: 24 }
+                Label { text: qsTr("К"); color: game.win.cow; font.pixelSize: 12
+                        Layout.preferredWidth: 24 }
+                Item { Layout.fillWidth: true }
+            }
+
+            ListView {
+                id: historyView
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 6
+                model: rows
+                onCountChanged: positionViewAtEnd()
+                add: Transition {
+                    PropertyAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
+                }
+                delegate: Rectangle {
+                    required property var model
+                    width: historyView.width
+                    height: 40
+                    radius: 8
+                    color: game.win.card
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 12
+                        Label { text: model.num; color: game.win.sub
+                                font.family: game.win.mono; Layout.preferredWidth: 28 }
+                        Label { text: model.attempt.split("").join(" ")
+                                font.family: game.win.mono; font.pixelSize: 20
+                                Layout.preferredWidth: game.attemptW }
+                        Label { text: model.bulls; color: game.win.bull
+                                font.family: game.win.mono; font.pixelSize: 20
+                                Layout.preferredWidth: 24 }
+                        Label { text: model.cows; color: game.win.cow
+                                font.family: game.win.mono; font.pixelSize: 20
+                                Layout.preferredWidth: 24 }
+                        Item { Layout.fillWidth: true }
+                    }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: endDialog
+        parent: Overlay.overlay
+        modal: true
+        closePolicy: Popup.NoAutoClose
+        x: (parent.width - width) / 2
+        y: (parent.height - height) / 2
+
+        contentItem: ColumnLayout {
+            spacing: 12
+            Label {
+                text: bridge.phase === bridge.Won ? qsTr("Победа!") : qsTr("Поражение")
+                color: bridge.phase === bridge.Won ? game.win.success : game.win.error
+                font.pixelSize: 22
+                font.bold: true
+                Layout.alignment: Qt.AlignHCenter
+            }
+            Label {
+                text: bridge.phase === bridge.Won
+                      ? qsTr("Отгадано за %1 попыток.").arg(bridge.attemptsUsed)
+                      : qsTr("Не отгадано за %1 попыток (лимит).").arg(bridge.attemptsUsed)
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+            }
+            RowLayout {
+                spacing: 8
+                Label { text: qsTr("Секрет был:"); color: game.win.sub; font.pixelSize: 12 }
+                Label {
+                    text: bridge.secret.split("").join(" ")
+                    font.family: game.win.mono
+                    font.pixelSize: 18
+                }
+            }
+            RowLayout {
+                spacing: 8
+                Layout.topMargin: 4
+                Button {
+                    text: qsTr("Ещё партию")
+                    highlighted: true
+                    Layout.fillWidth: true
+                    onClicked: {
+                        endDialog.close()
+                        bridge.startGame(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
+                    }
+                }
+                Button {
+                    text: qsTr("В меню")
+                    flat: true
+                    Layout.fillWidth: true
+                    onClicked: {
+                        endDialog.close()
+                        bridge.reset()
+                    }
+                }
+            }
+        }
+    }
+}
