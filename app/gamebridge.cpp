@@ -40,10 +40,195 @@ QVariantList GameBridge::history() const {
 }
 
 QString GameBridge::secret() const {
-  // Раскрытие по концу партии: инвариант ядра — UI не видит секрет до финиша.
+  // Раскрытие по концу партии/раунда: инвариант ядра — UI не видит секрет до финиша.
   return (phase_ == Won || phase_ == Lost)
              ? QString::fromStdString(game_.secret)
              : QString();
+}
+
+QVariantList GameBridge::hotseatScore() const {
+  QVariantList out;
+  out << match_.wins[0] << match_.wins[1];
+  return out;
+}
+
+QString GameBridge::sequenceError(const QString& seq) const {
+  const int len = game_.config.length;
+  if (seq.size() != len) {
+    return tr("Введите %1 цифр").arg(len);
+  }
+  if (!std::all_of(seq.cbegin(), seq.cend(),
+                   [](QChar c) { return c >= u'0' && c <= u'9'; })) {
+    return tr("Используйте только цифры");
+  }
+  if (!game_.config.allowRepeat) {
+    for (int i = 0; i < len; ++i) {
+      if (seq.indexOf(seq.at(i), i + 1) != -1) {
+        return tr("Цифры не должны повторяться");
+      }
+    }
+  }
+  return QString();
+}
+
+void GameBridge::startMatch(int len, bool repeat, int limit) {
+  const bc::GameConfig cfg{len, repeat};
+  if (!bc::isValidGameConfig(cfg)) {
+    emit errorOccurred(tr("Длина числа — от 2 до 10"));
+    return;
+  }
+  if (limit < 0) {
+    emit errorOccurred(tr("Лимит попыток не может быть отрицательным"));
+    return;
+  }
+
+  const bc::GameConfig old = game_.config;
+  const bool hadHistory = !game_.history.empty();
+  match_ = bc::startMatch(bc::RoundConfig{len, repeat, limit});
+  roundText_.clear();
+  game_ = bc::GameState{};
+  game_.config = cfg;
+  if (hintUsed_) {
+    hintUsed_ = false;
+    emit hintUsedChanged();
+  }
+  if (mode_ != Hotseat) {
+    mode_ = Hotseat;
+    emit modeChanged();
+  }
+  if (cfg.length != old.length) {
+    emit lengthChanged();
+  }
+  if (cfg.allowRepeat != old.allowRepeat) {
+    emit allowRepeatChanged();
+  }
+  if (attemptLimit_ != limit) {
+    attemptLimit_ = limit;
+    emit attemptLimitChanged();
+  }
+  if (hadHistory) {
+    emit historyChanged();
+  }
+  emit hotseatChanged();
+  phase_ = MakerSecret;
+  emit phaseChanged();
+}
+
+void GameBridge::submitSecret(const QString& secret) {
+  if (mode_ != Hotseat || phase_ != MakerSecret) {
+    emit errorOccurred(tr("Секрет сейчас не вводят"));
+    return;
+  }
+  const QString error = sequenceError(secret);
+  if (!error.isEmpty()) {
+    emit errorOccurred(error);
+    return;
+  }
+  try {
+    game_ = bc::createGame(game_.config, rng_, secret.toStdString());
+  } catch (const std::invalid_argument& e) {
+    emit errorOccurred(QString::fromUtf8(e.what()));
+    return;
+  }
+  emit historyChanged();  // раунд начинается с пустой истории
+  phase_ = Veil;
+  emit phaseChanged();
+}
+
+void GameBridge::beginGuessing() {
+  if (phase_ != Veil) {
+    emit errorOccurred(tr("Передача устройства не идёт"));
+    return;
+  }
+  phase_ = Playing;
+  emit phaseChanged();
+}
+
+void GameBridge::submitVerdict(const QString& guess, int bulls, int cows) {
+  if (mode_ != Hotseat || phase_ != Playing) {
+    emit errorOccurred(tr("Раунд двух игроков не идёт"));
+    return;
+  }
+  const QString error = sequenceError(guess);
+  if (!error.isEmpty()) {
+    emit errorOccurred(error);
+    return;
+  }
+  // Вердикт судьи-человека: за рамками игры — за пределами длины.
+  const int len = game_.config.length;
+  if (bulls < 0 || cows < 0 || bulls > len || bulls + cows > len) {
+    emit errorOccurred(tr("Вердикт не может быть больше %1 цифр").arg(len));
+    return;
+  }
+  // Единственное место, где вердикт НЕ считает приложение (решение заказчика):
+  // судит второй игрок, секрет для пересчёка не раскрываем и не трогаем.
+  game_.history.push_back(bc::Feedback{guess.toStdString(), bc::Score{bulls, cows}});
+  emit historyChanged();
+
+  const bool solved = bulls == len;
+  if (solved || (attemptLimit_ > 0 &&
+                 game_.history.size() >= static_cast<std::size_t>(attemptLimit_))) {
+    finishHotseatRound(solved);
+  }
+}
+
+void GameBridge::finishHotseatRound(bool solved) {
+  const int guesser = bc::turnIndex(bc::otherTurn(match_.maker));
+  const int attempts = attemptsUsed();
+  const bc::RoundOutcome out = bc::finishRound(match_, solved, attempts);
+
+  const QString p1 = tr("Игрок 1");
+  const QString p2 = tr("Игрок 2");
+  QString text;
+  if (out.result == bc::RoundResult::OpponentPending) {
+    const QString what = solved
+                             ? tr("%1 угадал за %2 попыток")
+                                   .arg(guesser == 0 ? p1 : p2)
+                                   .arg(attempts)
+                             : tr("%1 не угадал за %2 попыток")
+                                   .arg(guesser == 0 ? p1 : p2)
+                                   .arg(attempts);
+    text = tr("%1. Теперь %2 загадывает, а %3 отгадывает.")
+               .arg(what, bc::turnIndex(match_.maker) == 0 ? p1 : p2,
+                    bc::turnIndex(match_.maker) == 0 ? p2 : p1);
+  } else if (out.result == bc::RoundResult::FewerAttempts) {
+    text = tr("%1 угадал за %2 попыток, %3 — за %4. Матч за %1: меньше попыток.")
+               .arg(out.winner == 0 ? p1 : p2)
+               .arg(match_.attempts[out.winner])
+               .arg(out.winner == 0 ? p2 : p1)
+               .arg(match_.attempts[1 - out.winner])
+               .arg(out.winner == 0 ? p1 : p2);
+  } else if (out.result == bc::RoundResult::OpponentMissed) {
+    text = tr("%1 угадал, %2 не успел. Матч за %1.")
+               .arg(out.winner == 0 ? p1 : p2, out.winner == 0 ? p2 : p1);
+  } else if (match_.guessed[0]) {  // оба угадали одинаково
+    text = tr("Оба угадали за %1 попыток — ничья.").arg(match_.attempts[0]);
+  } else {
+    text = tr("Никто не угадал — ничья.");
+  }
+  roundText_ = text;
+
+  phase_ = solved ? Won : Lost;  // конец раунда: оверлей счёта поверх GamePage
+  emit hotseatChanged();
+  emit phaseChanged();
+  emit roundEnded(out.winner, text);
+}
+
+void GameBridge::nextRound() {
+  if (mode_ != Hotseat || bc::matchFinished(match_)) {
+    emit errorOccurred(tr("Следующего раунда нет"));
+    return;
+  }
+  if (phase_ != Won && phase_ != Lost) {
+    emit errorOccurred(tr("Раунд ещё не завершён"));
+    return;
+  }
+  game_.history.clear();
+  game_.secret.clear();  // секрет прошлого раунда не переживает смену ролей
+  phase_ = MakerSecret;
+  emit historyChanged();
+  emit hotseatChanged();
+  emit phaseChanged();
 }
 
 void GameBridge::startGame(int len, bool repeat, int limit) {
@@ -60,6 +245,13 @@ void GameBridge::startGame(int len, bool repeat, int limit) {
   const bc::GameConfig old = game_.config;
   const bool hadHistory = !game_.history.empty();
   game_ = bc::createGame(cfg, rng_);
+  if (mode_ != Guessing) {  // выход из хот-сита без reset: матч снимается
+    match_ = bc::MatchState{};
+    roundText_.clear();
+    mode_ = Guessing;
+    emit modeChanged();
+    emit hotseatChanged();
+  }
   if (hintUsed_) {
     hintUsed_ = false;
     emit hintUsedChanged();
@@ -114,24 +306,14 @@ void GameBridge::submitGuess(const QString& guess) {
     emit errorOccurred(tr("Партия не идёт"));
     return;
   }
-
-  const int len = game_.config.length;
-  if (guess.size() != len) {
-    emit errorOccurred(tr("Введите %1 цифр").arg(len));
+  if (mode_ == Hotseat) {  // в хот-сите вердит судья — submitVerdict
+    emit errorOccurred(tr("В режиме двух игроков вердикт вводит второй игрок"));
     return;
   }
-  if (!std::all_of(guess.cbegin(), guess.cend(),
-                   [](QChar c) { return c >= u'0' && c <= u'9'; })) {
-    emit errorOccurred(tr("Используйте только цифры"));
+  const QString error = sequenceError(guess);
+  if (!error.isEmpty()) {
+    emit errorOccurred(error);
     return;
-  }
-  if (!game_.config.allowRepeat) {
-    for (int i = 0; i < len; ++i) {
-      if (guess.indexOf(guess.at(i), i + 1) != -1) {
-        emit errorOccurred(tr("Цифры не должны повторяться"));
-        return;
-      }
-    }
   }
 
   try {
@@ -156,6 +338,10 @@ void GameBridge::submitGuess(const QString& guess) {
 }
 
 void GameBridge::requestHint() {
+  if (mode_ == Hotseat) {
+    emit errorOccurred(tr("Подсказки доступны только в одиночной игре"));
+    return;
+  }
   if (hintUsed_) {
     emit errorOccurred(tr("Подсказка уже использована"));
     return;
@@ -174,6 +360,13 @@ void GameBridge::reset() {
   if (hintUsed_) {
     hintUsed_ = false;
     emit hintUsedChanged();
+  }
+  if (mode_ != Guessing) {  // выход из хот-сита: матч и его секрет снимаются
+    match_ = bc::MatchState{};
+    roundText_.clear();
+    mode_ = Guessing;
+    emit modeChanged();
+    emit hotseatChanged();
   }
   if (!game_.history.empty()) {
     game_.history.clear();
