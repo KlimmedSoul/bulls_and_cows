@@ -19,7 +19,7 @@ qt_add_qml_module(bulls_and_cows
   VERSION 1.0
   OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml_modules/bulls_and_cows
   QML_FILES qml/Main.qml qml/Home.qml qml/ModeCard.qml qml/SetupPage.qml qml/GamePage.qml
-            qml/ProgressPage.qml qml/ConfirmPopup.qml
+            qml/ProgressPage.qml qml/ConfirmPopup.qml qml/HotseatSecretPage.qml qml/VeilPage.qml
   RESOURCES qml/assets/logo.svg qml/assets/logo_dark.svg)
 
 # Варнинг об отсутствующих plugin-таргетах — болячка дистрибутивного shared Qt;

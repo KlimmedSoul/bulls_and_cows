@@ -58,15 +58,16 @@ Page {
             }
 
             ModeCard {
+                id: cardHotseat
+                objectName: "CardHotseat"
                 win: home.win
                 tall: home.wide
                 emoji: "👥"
                 title: qsTr("Два игрока")
                 sub: qsTr("По очереди на одном устройстве")
-                hint: qsTr("скоро")
-                enabled: false
                 Layout.fillWidth: true
                 Layout.preferredHeight: home.wide ? 170 : 84
+                onClicked: home.win.stackView.push("SetupPage.qml", { hotseat: true })
             }
         }
 

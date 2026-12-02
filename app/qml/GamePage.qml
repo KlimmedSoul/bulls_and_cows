@@ -24,6 +24,11 @@ Page {
     readonly property bool ended: bridge.phase === GameBridge.Won
                                   || bridge.phase === GameBridge.Lost
     property bool bannerCollapsed: false
+    // Хот-сит: эта страница ещё и экран отгадывающего, но вердикт вводит
+    // судья-человек (единственный экран с ручными +/- в приложении).
+    readonly property bool hotseat: bridge.mode === GameBridge.Hotseat
+    property int verdictBulls: 0
+    property int verdictCows: 0
 
     ListModel { id: rows }
 
@@ -57,6 +62,8 @@ Page {
         function onHistoryChanged() {
             game.syncRows()
             guessField.clear()
+            game.verdictBulls = 0
+            game.verdictCows = 0
         }
         function onErrorOccurred(message) { errText.text = message }
         function onHintReady(position, digit) {
@@ -137,6 +144,70 @@ Page {
 
             Item { Layout.fillHeight: true }
 
+            // Хот-сит: ручной вердикт судьи (загадавшего) — единственный экран
+            // с плюсами/минусами, приложение вердикты здесь не пересчитывает.
+            RowLayout {
+                visible: game.hotseat && bridge.phase === GameBridge.Playing
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 8
+
+                Label {
+                    text: qsTr("🐂")
+                    font.pixelSize: 20
+                }
+                Button {
+                    objectName: "BullsDec"
+                    flat: true
+                    text: "−"
+                    font.pixelSize: 18
+                    enabled: game.verdictBulls > 0
+                    onClicked: game.verdictBulls -= 1
+                }
+                Label {
+                    text: game.win.num(game.verdictBulls)
+                    color: game.win.bull
+                    font.pixelSize: 22
+                    font.bold: true
+                    font.family: game.win.mono
+                }
+                Button {
+                    objectName: "BullsInc"
+                    flat: true
+                    text: "+"
+                    font.pixelSize: 18
+                    enabled: game.verdictBulls + game.verdictCows < bridge.length
+                    onClicked: game.verdictBulls += 1
+                }
+                Label {
+                    text: qsTr("🐄")
+                    font.pixelSize: 20
+                    Layout.leftMargin: 12
+                }
+                Button {
+                    objectName: "CowsDec"
+                    flat: true
+                    text: "−"
+                    font.pixelSize: 18
+                    enabled: game.verdictCows > 0
+                    onClicked: game.verdictCows -= 1
+                }
+                Label {
+                    text: game.win.num(game.verdictCows)
+                    color: game.win.cow
+                    font.pixelSize: 22
+                    font.bold: true
+                    font.family: game.win.mono
+                }
+                Button {
+                    objectName: "CowsInc"
+                    flat: true
+                    text: "+"
+                    font.pixelSize: 18
+                    enabled: game.verdictBulls + game.verdictCows < bridge.length
+                    onClicked: game.verdictCows += 1
+                }
+            }
+
             RowLayout {
                 spacing: 8
                 TextField {
@@ -154,16 +225,21 @@ Page {
                 }
                 Button {
                     id: guessBtn
-                    text: qsTr("Проверка")
+                    text: game.hotseat ? qsTr("Вердикт") : qsTr("Проверка")
                     highlighted: true
                     enabled: guessField.text.length === bridge.length
                     onClicked: {
                         errText.text = ""
-                        bridge.submitGuess(guessField.text)
+                        if (game.hotseat)
+                            bridge.submitVerdict(guessField.text,
+                                                 game.verdictBulls, game.verdictCows)
+                        else
+                            bridge.submitGuess(guessField.text)
                     }
                 }
                 Button {
                     id: hintBtn
+                    visible: !game.hotseat  // секрет загадан человеком — подсказок нет
                     text: qsTr("💡 Подсказка")
                     flat: true
                     enabled: !bridge.hintUsed && bridge.phase === GameBridge.Playing
@@ -194,6 +270,7 @@ Page {
             Button {
                 text: qsTr("Новая игра")
                 flat: true
+                visible: !game.hotseat  // матч завершается оверлеем раунда/счёта
                 Layout.alignment: Qt.AlignHCenter
                 onClicked: bridge.reset()
             }
@@ -284,7 +361,7 @@ Page {
                 color: game.win.card
                 border.width: 1
                 border.color: game.win.line
-                opacity: game.ended && !game.bannerCollapsed ? 0.96 : 0
+                opacity: game.ended && !game.bannerCollapsed && !game.hotseat ? 0.96 : 0
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
 
@@ -352,7 +429,7 @@ Page {
                 color: game.win.card
                 border.width: 1
                 border.color: game.win.line
-                opacity: game.ended && game.bannerCollapsed ? 0.96 : 0
+                opacity: game.ended && game.bannerCollapsed && !game.hotseat ? 0.96 : 0
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
 
@@ -371,6 +448,83 @@ Page {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: game.bannerCollapsed = false
+                }
+            }
+
+            // Хот-сит: итог раунда/матча — тот же якорь, что у одиночного баннера.
+            Rectangle {
+                id: hsBanner
+                anchors.top: parent.top
+                anchors.topMargin: 8
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width - 16
+                height: Math.min(190, hsCol.implicitHeight + 24)
+                radius: 12
+                color: game.win.card
+                border.width: 1
+                border.color: game.win.line
+                opacity: game.ended && game.hotseat ? 0.97 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                ColumnLayout {
+                    id: hsCol
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 8
+
+                    Label {
+                        text: bridge.matchOver ? qsTr("Матч завершён")
+                                               : qsTr("Раунд завершён")
+                        color: game.win.ink
+                        font.pixelSize: 22
+                        font.bold: true
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    Label {
+                        text: bridge.roundResultText
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                    }
+                    Label {
+                        text: qsTr("Счёт: игрок 1 — %1 · игрок 2 — %2")
+                                  .arg(game.win.num(bridge.hotseatScore[0]))
+                                  .arg(game.win.num(bridge.hotseatScore[1]))
+                        color: game.win.sub
+                        font.pixelSize: 12
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    RowLayout {
+                        spacing: 8
+                        Layout.topMargin: 4
+                        Button {
+                            id: hsNextBtn
+                            objectName: "HotseatNextBtn"
+                            visible: !bridge.matchOver
+                            text: qsTr("Следующий раунд")
+                            highlighted: true
+                            Layout.fillWidth: true
+                            onClicked: bridge.nextRound()
+                        }
+                        Button {
+                            id: hsRematchBtn
+                            objectName: "HotseatRematchBtn"
+                            visible: bridge.matchOver
+                            text: qsTr("Новый матч")
+                            highlighted: true
+                            Layout.fillWidth: true
+                            onClicked: bridge.startMatch(bridge.length, bridge.allowRepeat,
+                                                         bridge.attemptLimit)
+                        }
+                        Button {
+                            id: hsMenuBtn
+                            objectName: "HotseatMenuBtn"
+                            text: qsTr("В меню")
+                            flat: true
+                            Layout.fillWidth: true
+                            onClicked: bridge.reset()
+                        }
+                    }
                 }
             }
         }
