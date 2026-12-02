@@ -1,0 +1,24 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(BullsAndCows
+        VERSION 0.1.0
+        DESCRIPTION "Bulls and Cows game (C++17 core)"
+        LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Игровое ядро: чистый C++17 без зависимостей от Qt.
+# Qt-исполняемый модуль (QML UI) появится в следующем PR и будет
+# линковаться с bc_core, получив его include-пути транзитивно.
+add_library(bc_core STATIC
+  src/core/rules.cpp
+  src/core/score.cpp
+  src/core/secret.cpp
+  src/core/game.cpp)
+
+target_include_directories(bc_core
+  PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)
+
+target_compile_features(bc_core PUBLIC cxx_std_17)
