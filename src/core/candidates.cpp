@@ -326,14 +326,15 @@ std::string pickExpectedSplit(const std::vector<std::string>& space,
     // нижняя граница итога, отбрасывать по ней нельзя.
     const long long abandon =
         !maximize && found == topK ? bestSums[topK - 1] : -1;
-    long long r = splitSum(codes, masks, codes[ci], masks[ci], len, abandon,
-                           classSizes);
-    if (maximize && r >= 0) {
-      r = -r;
+    const long long r = splitSum(codes, masks, codes[ci], masks[ci], len,
+                                 abandon, classSizes);
+    // Sentinel раннего отказа (-1) проверяется ДО инверсии знака: в
+    // maximize-режиме валидная сумма отрицательна и по «r >= 0» не
+    // опознаётся.
+    if (r < 0) {
+      continue;
     }
-    if (r >= 0) {
-      insertBest(r, live[ci], topK, found, bestSums, bestIdxs);
-    }
+    insertBest(maximize ? -r : r, live[ci], topK, found, bestSums, bestIdxs);
   }
 
   if (topK == 1 || found < 2) {
