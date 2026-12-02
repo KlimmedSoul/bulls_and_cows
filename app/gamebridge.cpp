@@ -5,12 +5,19 @@
 #include <stdexcept>
 #include <utility>
 
+#include <QtCore/QDateTime>
 #include <QtCore/QVariantMap>
 
 #include "core/hint.hpp"
+#include "statsstore.hpp"
 
 GameBridge::GameBridge(QObject* parent)
-    : QObject(parent), rng_(std::random_device{}()) {}
+    : QObject(parent), rng_(std::random_device{}()) {
+  // Чтение хранилища — ровно один раз на запуск (дальше только запись на финал).
+  const store::LoadResult saved = store::loadStats();
+  stats_ = std::move(saved.stats);
+  tampered_ = saved.tampered;
+}
 
 int GameBridge::attemptsUsed() const noexcept {
   // int: значение потребляется QML (значения ≤ десятков), std::size_t здесь только внутри ядра.
@@ -143,6 +150,7 @@ void GameBridge::submitGuess(const QString& guess) {
     phase_ = Lost;
   }
   if (phase_ != Playing) {
+    recordFinishedGame(phase_ == Won);
     emit phaseChanged();
   }
 }
@@ -179,4 +187,77 @@ void GameBridge::reset() {
     phase_ = Setup;
     emit phaseChanged();
   }
+}
+
+// ---------------- статистика ----------------
+
+QVariantMap GameBridge::statsSummary() const {
+  const bc::StatsSummary s = bc::statsSummary(stats_, "guess");
+  QVariantMap out;
+  out[QStringLiteral("played")] = s.played;
+  out[QStringLiteral("won")] = s.won;
+  out[QStringLiteral("winrate")] = s.winrate;
+  out[QStringLiteral("avgAttempts")] = s.avgAttempts;
+  return out;
+}
+
+QVariantList GameBridge::historyList() const {
+  QVariantList out;
+  for (auto it = stats_.records.rbegin();
+       it != stats_.records.rend() && out.size() < kHistoryCap; ++it) {
+    QVariantMap row;
+    row[QStringLiteral("won")] = it->won;
+    row[QStringLiteral("attempts")] = it->attempts;
+    row[QStringLiteral("settings")] = QString::fromStdString(it->settings);
+    row[QStringLiteral("isoDate")] = QString::fromStdString(it->isoDate);
+    out.append(std::move(row));
+  }
+  return out;
+}
+
+QVariantList GameBridge::recordsList() const {
+  QVariantList out;
+  out.reserve(static_cast<qsizetype>(stats_.records.size()));
+  for (const bc::BestRecord& b : bc::bestRecords(stats_, "guess")) {
+    QVariantMap row;
+    row[QStringLiteral("settings")] = QString::fromStdString(b.settings);
+    row[QStringLiteral("attempts")] = b.attempts;
+    row[QStringLiteral("isoDate")] = QString::fromStdString(b.isoDate);
+    out.append(std::move(row));
+  }
+  return out;
+}
+
+void GameBridge::clearStats() {
+  stats_ = bc::Stats{};
+  store::saveStats(stats_);  // чистый подписанный файл
+  if (tampered_) {
+    tampered_ = false;
+    emit tamperedChanged();
+  }
+  emit statsChanged();
+}
+
+void GameBridge::recordFinishedGame(bool won) {
+  // В tampered состоянии файл не трогаем: подделка лечится только clearStats,
+  // иначе пасхалка чинила бы сама себя уже на следующем запуске.
+  if (tampered_)
+    return;
+  bc::GameRecord rec;
+  rec.mode = "guess";
+  const int preset = bc::presetForSettings(game_.config, attemptLimit_);
+  if (preset >= 0)
+    rec.presetId = bc::presetByIdx(preset).nameId;
+  rec.settings = std::to_string(game_.config.length);
+  if (game_.config.allowRepeat)
+    rec.settings += 'r';
+  rec.settings += '/' + std::to_string(attemptLimit_);
+  rec.won = won;
+  rec.attempts = static_cast<int>(game_.history.size());
+  rec.isoDate = QDateTime::currentDateTime()
+                    .toString(QStringLiteral("yyyy-MM-ddTHH:mm"))
+                    .toStdString();
+  stats_.records.push_back(std::move(rec));
+  store::saveStats(stats_);  // запись только на финал партии, не на ход
+  emit statsChanged();
 }

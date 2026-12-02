@@ -71,11 +71,11 @@ Page {
         }
 
         Button {
-            text: qsTr("🏆 Пресеты и рекорды")
+            text: qsTr("🏆  Прогресс и рекорды")
             flat: true
-            enabled: false
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 2
+            onClicked: home.win.stackView.push("ProgressPage.qml")
         }
     }
 }

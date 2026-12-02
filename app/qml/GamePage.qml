@@ -60,7 +60,8 @@ Page {
         }
         function onErrorOccurred(message) { errText.text = message }
         function onHintReady(position, digit) {
-            hintText.text = qsTr("Цифра %1 на позиции %2").arg(digit).arg(position)
+            hintText.text = qsTr("Цифра %1 на позиции %2")
+                            .arg(game.win.num(digit)).arg(game.win.num(position))
         }
         function onPhaseChanged() {
             if (bridge.phase === GameBridge.Playing)
@@ -87,8 +88,10 @@ Page {
                 spacing: 12
                 Label {
                     text: bridge.attemptLimit > 0
-                          ? qsTr("Попыток %1 / %2").arg(bridge.attemptsUsed).arg(bridge.attemptLimit)
-                          : qsTr("Попыток %1").arg(bridge.attemptsUsed)
+                          ? qsTr("Попыток %1 / %2")
+                                .arg(game.win.num(bridge.attemptsUsed))
+                                .arg(game.win.num(bridge.attemptLimit))
+                          : qsTr("Попыток %1").arg(game.win.num(bridge.attemptsUsed))
                     color: bridge.attemptLimit > 0
                            && bridge.attemptLimit - bridge.attemptsUsed <= 2
                            ? game.win.error : game.win.sub
@@ -111,7 +114,8 @@ Page {
                 spacing: 10
                 Label {
                     text: game.lastRow
-                          ? game.lastRow.bulls + " " + game.plural(game.lastRow.bulls, "бык", "быка", "быков")
+                          ? game.win.num(game.lastRow.bulls) + " "
+                            + game.plural(game.lastRow.bulls, "бык", "быка", "быков")
                           : "—"
                     color: game.lastRow ? game.win.bull : game.win.sub
                     font.pixelSize: 40
@@ -121,7 +125,8 @@ Page {
                 Label { text: "·"; color: game.win.sub; font.pixelSize: 40 }
                 Label {
                     text: game.lastRow
-                          ? game.lastRow.cows + " " + game.plural(game.lastRow.cows, "корова", "коровы", "коров")
+                          ? game.win.num(game.lastRow.cows) + " "
+                            + game.plural(game.lastRow.cows, "корова", "коровы", "коров")
                           : "—"
                     color: game.lastRow ? game.win.cow : game.win.sub
                     font.pixelSize: 40
@@ -244,18 +249,19 @@ Page {
                             anchors.leftMargin: 12
                             anchors.rightMargin: 12
                             spacing: 12
-                            Label { text: model.num; color: game.win.sub
+                            Label { text: game.win.num(model.num); color: game.win.sub
                                     font.family: game.win.mono; Layout.preferredWidth: 28 }
-                            Label { text: bridge.length <= 6
-                                           ? model.attempt.split("").join(" ")
-                                           : model.attempt
+                            Label { text: game.win.devilish ? game.win.doom
+                                   : bridge.length <= 6
+                                     ? model.attempt.split("").join(" ")
+                                     : model.attempt
                                     font.family: game.win.mono; font.pixelSize: game.attemptFont
                                     Layout.minimumWidth: 0; Layout.preferredWidth: game.attemptW
                                     elide: Text.ElideMiddle }
-                            Label { text: model.bulls; color: game.win.bull
+                            Label { text: game.win.num(model.bulls); color: game.win.bull
                                     font.family: game.win.mono; font.pixelSize: 20
                                     Layout.minimumWidth: 24; Layout.preferredWidth: 24 }
-                            Label { text: model.cows; color: game.win.cow
+                            Label { text: game.win.num(model.cows); color: game.win.cow
                                     font.family: game.win.mono; font.pixelSize: 20
                                     Layout.minimumWidth: 24; Layout.preferredWidth: 24 }
                             Item { Layout.fillWidth: true }
@@ -298,8 +304,8 @@ Page {
                     }
                     Label {
                         text: bridge.phase === GameBridge.Won
-                              ? qsTr("Отгадано за %1 попыток.").arg(bridge.attemptsUsed)
-                              : qsTr("Не отгадано за %1 попыток (лимит).").arg(bridge.attemptsUsed)
+                              ? qsTr("Отгадано за %1 попыток.").arg(game.win.num(bridge.attemptsUsed))
+                              : qsTr("Не отгадано за %1 попыток (лимит).").arg(game.win.num(bridge.attemptsUsed))
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                     }
