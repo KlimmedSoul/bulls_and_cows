@@ -7,10 +7,20 @@
 
 namespace bc {
 
-GameState createGame(const GameConfig& cfg, std::mt19937& rng) {
+GameState createGame(const GameConfig& cfg, std::mt19937& rng,
+                     const std::string& secret) {
   GameState game;
   game.config = cfg;
-  game.secret = generateSecret(cfg, rng);
+  if (secret.empty()) {
+    game.secret = generateSecret(cfg, rng);
+    return game;
+  }
+  validateGameConfig(cfg);
+  if (!isValidSecret(cfg, secret)) {
+    throw std::invalid_argument(
+        "bc::createGame: secret does not match the configuration");
+  }
+  game.secret = secret;
   return game;
 }
 

@@ -70,6 +70,35 @@ Page {
             Switch { id: repSwitch }
         }
 
+        ColumnLayout {
+            visible: page.solving
+            spacing: 4
+            Label {
+                text: qsTr("Загадай число")
+                color: page.win.sub
+                font.pixelSize: 12
+                Layout.leftMargin: 4
+            }
+            TextField {
+                id: secretField
+                Layout.fillWidth: true
+                Layout.preferredHeight: 52
+                maximumLength: lenSpin.value
+                inputMethodHints: Qt.ImhDigitsOnly
+                validator: RegularExpressionValidator { regularExpression: /^[0-9]*$/ }
+                font.pixelSize: 24
+                font.family: page.win.mono
+                horizontalAlignment: TextInput.AlignHCenter
+                placeholderText: "• ".repeat(lenSpin.value).trim()
+            }
+            Label {
+                visible: !repSwitch.checked
+                text: qsTr("Число не должно повторяться")
+                color: page.win.sub
+                font.pixelSize: 12
+            }
+        }
+
         RowLayout {
             visible: !page.solving
             spacing: 12
@@ -101,13 +130,18 @@ Page {
             Layout.topMargin: 8
             onClicked: {
                 errText.text = ""
-                if (page.solving)
+                if (page.solving) {
+                    if (secretField.text.length !== lenSpin.value) {
+                        errText.text = qsTr("Введите число из %1 цифр").arg(lenSpin.value)
+                        return
+                    }
                     bridge.startSolving(
                         lenSpin.value, repSwitch.checked,
                         noviceBtn.checked ? GameBridge.Novice
                                           : middleBtn.checked ? GameBridge.Middle
-                                                              : GameBridge.Master)
-                else
+                                                              : GameBridge.Master,
+                        secretField.text)
+                } else
                     bridge.startGame(lenSpin.value, repSwitch.checked, limitSpin.value)
             }
         }
