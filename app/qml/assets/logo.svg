@@ -25,7 +25,7 @@
     <ellipse cx="188" cy="102" rx="24" ry="14" fill="#F7F1E3"/>
     <circle cx="180" cy="101" r="3.5" fill="#7A3A10"/>
     <circle cx="196" cy="101" r="3.5" fill="#7A3A10"/>
-    <path d="M188 112 Q181 120 188 126 Q195 120 190 113" fill="none" stroke="#7A3A10" stroke-width="7" stroke-linecap="round"/>
-    <path d="M188 112 Q181 120 188 126 Q195 120 190 113" fill="none" stroke="#A9750F" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="188" cy="119" r="6.5" fill="none" stroke="#7A3A10" stroke-width="7"/>
+    <circle cx="188" cy="119" r="6.5" fill="none" stroke="#A9750F" stroke-width="4"/>
   </g>
 </svg>
