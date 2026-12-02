@@ -6,7 +6,6 @@
 namespace bc {
 
 namespace {
-/// Минимально и максимально допустимая длина последовательности.
 constexpr int kMinLength = 2;
 constexpr int kMaxLength = 10;
 }  // namespace

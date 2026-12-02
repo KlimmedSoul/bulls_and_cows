@@ -1,26 +1,17 @@
 #pragma once
 
-/// \file
-/// Конфигурация партии и её валидация.
-
 namespace bc {
 
-/// \brief Параметры игры «Быки и коровы».
+/// Параметры игры «Быки и коровы».
 struct GameConfig {
-  /// Длина загадываемой последовательности цифр, допускаются значения [2, 10].
+  /// Длина последовательности, допускаются значения [2, 10].
   int length = 4;
-  /// Разрешены ли повторяющиеся цифры в секрете.
   bool allowRepeat = false;
 };
 
-/// \brief Проверяет корректность конфигурации без выбрасывания исключения.
-/// \param cfg Проверяемая конфигурация.
-/// \return true, если конфигурация допустима.
+/// Проверка без исключения; validate — с \throws std::invalid_argument.
 bool isValidGameConfig(const GameConfig& cfg) noexcept;
 
-/// \brief Валидирует конфигурацию.
-/// \param cfg Проверяемая конфигурация.
-/// \throws std::invalid_argument, если length вне допустимого диапазона.
 void validateGameConfig(const GameConfig& cfg);
 
 }  // namespace bc
