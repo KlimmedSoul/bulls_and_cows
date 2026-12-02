@@ -15,8 +15,8 @@
 
 /// Адаптер bc:: ядра для QML: игровой логики здесь нет, только вызовы ядра.
 /// Guessing: secret() пуст в Setup/Playing, раскрыт в Won и Lost.
-/// Solving: секрета игрока в мосте нет вовсе — только кандидатные множества
-/// ядра; вердикт игрока приходит как пара (bulls, cows).
+/// Solving: секрет игрока хранится в game_ (в UI не показывается до конца
+/// партии), вердикты ходам ИИ вычисляет приложение — цикл автоматический.
 class GameBridge : public QObject {
   Q_OBJECT
   QML_ELEMENT
@@ -50,9 +50,15 @@ class GameBridge : public QObject {
   Q_INVOKABLE void startGame(int len, bool repeat, int limit);
   Q_INVOKABLE void submitGuess(const QString& guess);
   /// ИИ отгадывает секрет игрока: level — AiLevel (Novice/Middle/Master).
-  Q_INVOKABLE void startSolving(int len, bool repeat, int level);
+  /// secret — загаданное число; пусто — сгенерировать (для автотестов).
+  /// Невалидный secret — errorOccurred, режим не стартует.
+  Q_INVOKABLE void startSolving(int len, bool repeat, int level,
+                                const QString& secret = QString());
+  /// Один ход ИИ вне таймера (API автотестов; партия идёт сама).
+  Q_INVOKABLE void aiMove();
   /// Вердикт на последний ход ИИ. Неверный или противоречащий истории —
-  /// errorOccurred без мутации состояния.
+  /// errorOccurred без мутации состояния. Solving-UI не вызывается
+  /// (вердикты считает приложение), API сохранено для автотестов.
   Q_INVOKABLE void submitVerdict(int bulls, int cows);
   Q_INVOKABLE void setPaused(bool on);
   Q_INVOKABLE void reset();

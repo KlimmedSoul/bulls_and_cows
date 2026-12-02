@@ -10,10 +10,12 @@
 #include <QtCore/QVariantMap>
 
 #include "core/candidates.hpp"
+#include "core/secret.hpp"
 
 namespace {
-constexpr int kThinkNormalMs = 900;
-constexpr int kThinkFastMs = 300;
+// Пауза между ходами автоцикла Solving; Fast/Turbo — без паузы.
+constexpr int kThinkNormalMs = 450;
+constexpr int kThinkFastMs = 0;
 // Иерархия силы «Средний» < «Мастер» — бюджетами оценки (см. bc::AiBudget):
 // кап пула 300/1500; кап пар ограничивает время хода (по замерам: «Мастер»
 // 26M пар ≈ 250 мс ≤ 500 мс на core 0); «Средний» дополнительно берёт ход
@@ -55,8 +57,7 @@ QVariantList GameBridge::history() const {
 
 QString GameBridge::secret() const {
   // Раскрытие по концу партии: инвариант ядра — UI не видит секрет до финиша.
-  // В Solving game_.secret пуст — секрета игрока в мосте нет.
-  return (mode_ == Guessing && (phase_ == Won || phase_ == Lost))
+  return (phase_ == Won || phase_ == Lost)
              ? QString::fromStdString(game_.secret)
              : QString();
 }
@@ -147,7 +148,8 @@ void GameBridge::submitGuess(const QString& guess) {
   }
 }
 
-void GameBridge::startSolving(int len, bool repeat, int level) {
+void GameBridge::startSolving(int len, bool repeat, int level,
+                              const QString& secret) {
   const bc::GameConfig cfg{len, repeat};
   if (!bc::isValidGameConfig(cfg)) {
     emit errorOccurred(tr("Длина числа — от 2 до 10"));
@@ -156,6 +158,13 @@ void GameBridge::startSolving(int len, bool repeat, int level) {
   if (level < static_cast<int>(AiLevel::Novice) ||
       level > static_cast<int>(AiLevel::Master)) {
     emit errorOccurred(tr("Неизвестный уровень ИИ"));
+    return;
+  }
+
+  const std::string sec = secret.toStdString();
+  if (!sec.empty() && !bc::isValidSecret(cfg, sec)) {
+    emit errorOccurred(repeat ? tr("Введите число из %1 цифр").arg(len)
+                              : tr("Введите %1 цифр без повторов").arg(len));
     return;
   }
 
@@ -174,10 +183,14 @@ void GameBridge::startSolving(int len, bool repeat, int level) {
 
   const bc::GameConfig old = game_.config;
   const bool hadHistory = !game_.history.empty();
-  // Секрет игрока не создаётся и не хранится: GameState без secret, только
-  // история вердиктов + кандидатное множество ядра.
-  game_ = bc::GameState{};
-  game_.config = cfg;
+  // Секрет (введённый или сгенерированный) нужен приложению для авто-вердиктов;
+  // ИИ его не знает: live_ — полный набор, согласуется по вердиктам.
+  try {
+    game_ = bc::createGame(cfg, rng_, sec);
+  } catch (const std::invalid_argument& e) {
+    emit errorOccurred(QString::fromUtf8(e.what()));
+    return;
+  }
   candidates_ = std::move(space);
   live_.resize(candidates_.size());
   for (std::size_t i = 0; i < live_.size(); ++i) {
@@ -219,6 +232,14 @@ void GameBridge::startSolving(int len, bool repeat, int level) {
     emit phaseChanged();
   }
   startThinking();
+}
+
+void GameBridge::aiMove() {
+  if (phase_ != Playing || mode_ != Solving || paused_) {
+    return;
+  }
+  thinkTimer_.stop();
+  onThinkTimeout();
 }
 
 void GameBridge::submitVerdict(int bulls, int cows) {
@@ -320,6 +341,8 @@ void GameBridge::startThinking() {
 }
 
 void GameBridge::onThinkTimeout() {
+  // Один ход ИИ: выбор из согласованного набора, вердикт считает приложение;
+  // партия ещё не окончена — автоцикл сам запланирует следующий ход.
   std::string pick;
   try {
     switch (aiLevel_) {
@@ -352,13 +375,33 @@ void GameBridge::onThinkTimeout() {
     currentAiGuess_ = guess;
     emit currentAiGuessChanged();
   }
-  if (aiThinking_) {
-    aiThinking_ = false;
-    emit aiThinkingChanged();
-  }
   if (!guess.isEmpty()) {
     emit newAiGuess(guess);
   }
+
+  try {
+    const bc::Score score = bc::attempt(game_, pick);
+    bc::filterConsistent(candidates_, live_, bc::Feedback{pick, score});
+  } catch (const std::invalid_argument& e) {
+    emit errorOccurred(QString::fromUtf8(e.what()));
+    return;
+  }
+  emit historyChanged();
+
+  if (bc::isFinished(game_)) {
+    if (aiThinking_) {
+      aiThinking_ = false;
+      emit aiThinkingChanged();
+    }
+    phase_ = Won;  // победил ИИ
+    emit phaseChanged();
+    return;
+  }
+  if (!aiThinking_) {
+    aiThinking_ = true;
+    emit aiThinkingChanged();
+  }
+  startThinking();
 }
 
 void GameBridge::reset() {

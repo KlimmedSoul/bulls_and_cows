@@ -23,8 +23,11 @@ struct GameState {
   std::vector<Feedback> history;
 };
 
-/// Начинает новую партию. \throws std::invalid_argument при некорректной cfg.
-GameState createGame(const GameConfig& cfg, std::mt19937& rng);
+/// Начинает новую партию. Secret непустой — секрет явный (проверка
+/// isValidSecret), иначе случайный из rng.
+/// \throws std::invalid_argument при некорректной cfg или secret под неё.
+GameState createGame(const GameConfig& cfg, std::mt19937& rng,
+                    const std::string& secret = {});
 
 /// Оценивает попытку и дописывает её в history.
 /// \throws std::logic_error (партия завершена) или std::invalid_argument
