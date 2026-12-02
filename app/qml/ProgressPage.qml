@@ -1,0 +1,249 @@
+import QtQuick
+import QtQuick.Window
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// Экран «Прогресс»: табы Статистика / Рекорды / История (макет proto/ProgressPage).
+// Данные — мост (файл сохранения читается на запуск). При bridge.tampered
+// цифры не показываем, сверху — плашка пасхалки античита со сбросом.
+Page {
+    id: page
+    objectName: "ProgressPage"
+    // Кэш окна — см. комментарий в GamePage.qml; делегаты и заголовки могут
+    // создаваться до присоединения к окну — цвета через guarded-алиасы c*.
+    property var win: null
+    onWindowChanged: if (page.window) win = page.window
+
+    readonly property color cCard:    win ? win.card : "transparent"
+    readonly property color cLine:    win ? win.line : "lightgray"
+    readonly property color cSub:     win ? win.sub : "gray"
+    readonly property color cInk:     win ? win.ink : "black"
+    readonly property color cSuccess: win ? win.success : "#2F8F5B"
+    readonly property color cError:   win ? win.error : "#B3392F"
+    readonly property string cMono:   win ? win.mono : "monospace"
+
+    readonly property var summary: bridge.statsSummary
+    readonly property var records: bridge.recordsList
+    readonly property var history: bridge.historyList
+
+    // все числа на экране под дьявольским режимом — 66666666
+    function n(v) { return page.win && page.win.devilish ? page.win.doom : String(v) }
+
+    function plural(num, one, few, many) {
+        const a = num % 100, b = num % 10
+        if (a >= 11 && a <= 14) return many
+        if (b === 1) return one
+        if (b >= 2 && b <= 4) return few
+        return many
+    }
+
+    // "2026-12-02T14:33" → "12.02 14:33"
+    function fmtDate(iso) {
+        const md = iso.slice(5, 10).replace("-", ".")
+        const hm = iso.slice(11)
+        return hm === "" ? md : md + " " + hm
+    }
+
+    Component.onCompleted: {
+        if (!win)
+            win = Window.window
+    }
+
+    ColumnLayout {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.topMargin: 12
+        anchors.bottomMargin: 12
+        width: Math.min(560, parent.width - 32)
+        spacing: 12
+
+        // Плашка античита: единственный рабочий элемент дьявольского режима.
+        Rectangle {
+            visible: bridge.tampered
+            Layout.fillWidth: true
+            Layout.preferredHeight: tampCol.implicitHeight + 24
+            radius: 12
+            color: page.cCard
+            border.width: 1
+            border.color: page.cError
+            ColumnLayout {
+                id: tampCol
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 10
+                Label {
+                    text: qsTr("Читерить в такой простой игре? Ты серьезно? За такое в ад отправляют!!!!")
+                    color: page.cError
+                    font.pixelSize: 15
+                    font.bold: true
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+                Button {
+                    objectName: "DevilResetBtn"
+                    text: qsTr("🔥 Сбросить прогресс")
+                    highlighted: true
+                    Layout.alignment: Qt.AlignHCenter
+                    onClicked: bridge.clearStats()
+                }
+            }
+        }
+
+        TabBar {
+            id: bar
+            Layout.fillWidth: true
+            TabButton { text: qsTr("📊  Статистика") }
+            TabButton { text: qsTr("🏅  Рекорды") }
+            TabButton { text: qsTr("🕘  История") }
+        }
+
+        StackLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            currentIndex: bar.currentIndex
+
+            // --- Статистика ---
+            ColumnLayout {
+                spacing: 16
+
+                RowLayout {
+                    spacing: page.width >= 560 ? 32 : 20
+                    ColumnLayout {
+                        spacing: 0
+                        Label { text: page.n(page.summary.played); font.pixelSize: 34
+                                font.family: page.cMono; color: page.cInk; font.bold: true }
+                        Label { text: qsTr("сыграно"); color: page.cSub; font.pixelSize: 12 }
+                    }
+                    ColumnLayout {
+                        spacing: 0
+                        Label { text: page.n(page.summary.won); font.pixelSize: 34
+                                font.family: page.cMono; color: page.cSuccess; font.bold: true }
+                        Label { text: qsTr("побед"); color: page.cSub; font.pixelSize: 12 }
+                    }
+                    ColumnLayout {
+                        spacing: 0
+                        Label { text: page.n(page.summary.winrate) + "%"; font.pixelSize: 34
+                                font.family: page.cMono; color: page.cInk; font.bold: true }
+                        Label { text: qsTr("винрейт"); color: page.cSub; font.pixelSize: 12 }
+                    }
+                    ColumnLayout {
+                        spacing: 0
+                        Label { text: page.n(page.summary.avgAttempts.toFixed(1)); font.pixelSize: 34
+                                font.family: page.cMono; color: page.cInk; font.bold: true }
+                        Label { text: qsTr("среднее попыток"); color: page.cSub; font.pixelSize: 12 }
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+
+                Item { Layout.fillHeight: true }
+
+                Button {
+                    objectName: "ClearStatsBtn"
+                    text: qsTr("Сброс статистики")
+                    flat: true
+                    visible: !bridge.tampered  // в дьявольском режиме чинит только плашка
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.bottomMargin: 8
+                    onClicked: resetPop.open()
+                }
+            }
+
+            // --- Рекорды ---
+            Item {
+                ListView {
+                    anchors.fill: parent
+                    anchors.topMargin: 4
+                    anchors.bottomMargin: 8
+                    clip: true
+                    spacing: 6
+                    model: page.records
+                    visible: page.records.length > 0
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: ListView.view.width
+                        height: 42
+                        radius: 10
+                        color: page.cCard
+                        border.width: 1
+                        border.color: page.cLine
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+                            Label {
+                                text: page.n(modelData.attempts) + " "
+                                      + page.plural(modelData.attempts, "попытка", "попытки", "попыток")
+                                      + " · " + modelData.settings + " · " + page.fmtDate(modelData.isoDate)
+                                font.family: page.cMono; font.pixelSize: 14; color: page.cInk
+                            }
+                            Item { Layout.fillWidth: true }
+                        }
+                    }
+                }
+                Label {
+                    anchors.centerIn: parent
+                    visible: page.records.length === 0
+                    text: qsTr("Пока нет побед — сыграйте партию")
+                    color: page.cSub; font.pixelSize: 12
+                }
+            }
+
+            // --- История ---
+            Item {
+                ListView {
+                    anchors.fill: parent
+                    anchors.topMargin: 4
+                    anchors.bottomMargin: 8
+                    clip: true
+                    spacing: 6
+                    model: page.history
+                    visible: page.history.length > 0
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: ListView.view.width
+                        height: 42
+                        radius: 10
+                        color: page.cCard
+                        border.width: 1
+                        border.color: page.cLine
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+                            Label {
+                                text: modelData.won ? "✔" : "✘"
+                                color: modelData.won ? page.cSuccess : page.cError
+                            }
+                            Label {
+                                text: modelData.settings + " · "
+                                      + page.n(modelData.attempts) + " "
+                                      + page.plural(modelData.attempts, "попытка", "попытки", "попыток")
+                                      + " · " + page.fmtDate(modelData.isoDate)
+                                font.family: page.cMono; font.pixelSize: 13; color: page.cInk
+                            }
+                            Item { Layout.fillWidth: true }
+                        }
+                    }
+                }
+                Label {
+                    anchors.centerIn: parent
+                    visible: page.history.length === 0
+                    text: qsTr("История пуста — сыграйте партию")
+                    color: page.cSub; font.pixelSize: 12
+                }
+            }
+        }
+    }
+
+    ConfirmPopup {
+        id: resetPop
+        win: page.win
+        heading: qsTr("Точно стереть статистику?")
+        bodyText: qsTr("Статистика, рекорды и история будут удалены.")
+        yesText: qsTr("Сбросить")
+        onAccepted: bridge.clearStats()
+    }
+}
