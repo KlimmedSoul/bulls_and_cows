@@ -5,14 +5,25 @@ import QtQuick.Layouts
 
 Page {
     id: page
+    objectName: "SetupPage"
     // Кэш окна — см. комментарий в GamePage.qml (не пересчитывать на null при pop).
     property var win: null
     onWindowChanged: if (page.window) win = page.window
+    // режим выбран карточкой на Home (push-свойство); мост пока играет только Guessing
+    property string mode: "guessing"
 
     ColumnLayout {
         anchors.centerIn: parent
         width: Math.min(400, parent.width - 32)
         spacing: 12
+
+        Label {
+            text: page.mode === "solving" ? qsTr("Режим: я загадываю")
+                                          : qsTr("Режим: я отгадываю")
+            color: page.win.sub
+            font.pixelSize: 12
+            Layout.leftMargin: 4
+        }
 
         RowLayout {
             spacing: 12
@@ -50,6 +61,7 @@ Page {
         }
 
         Button {
+            id: startBtn
             text: qsTr("Начать")
             highlighted: true
             Layout.alignment: Qt.AlignHCenter
@@ -58,12 +70,6 @@ Page {
                 errText.text = ""
                 bridge.startGame(lenSpin.value, repSwitch.checked, limitSpin.value)
             }
-        }
-
-        Button {
-            text: qsTr("Я загадываю — скоро")
-            enabled: false
-            Layout.alignment: Qt.AlignHCenter
         }
     }
 
