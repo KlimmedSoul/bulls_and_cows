@@ -26,4 +26,25 @@ std::string generateSecret(const GameConfig& cfg, std::mt19937& rng) {
   return secret;
 }
 
+bool isValidSecret(const GameConfig& cfg, const std::string& secret) noexcept {
+  if (!isValidGameConfig(cfg) ||
+      static_cast<int>(secret.size()) != cfg.length) {
+    return false;
+  }
+  std::array<bool, 10> seen{};
+  for (const char ch : secret) {
+    if (ch < '0' || ch > '9') {
+      return false;
+    }
+    const int d = ch - '0';
+    if (!cfg.allowRepeat) {
+      if (seen[d]) {
+        return false;
+      }
+      seen[d] = true;
+    }
+  }
+  return true;
+}
+
 }  // namespace bc

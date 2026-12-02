@@ -49,8 +49,6 @@ Page {
         function onHistoryChanged() {
             game.syncRows()
             guessField.clear()
-            bullSpin.value = 0
-            cowSpin.value = 0
         }
         function onErrorOccurred(message) { errText.text = message }
         function onPhaseChanged() {
@@ -153,35 +151,6 @@ Page {
             }
 
             Item { Layout.fillHeight: true }
-
-            // Solving: вердикт игрока на последний ход ИИ
-            RowLayout {
-                visible: game.solving
-                spacing: 8
-                Label { text: "🐂"; color: game.win.bull; font.pixelSize: 18 }
-                SpinBox {
-                    id: bullSpin
-                    Layout.preferredWidth: 96
-                    from: 0
-                    to: bridge.length
-                }
-                Label { text: "🐄"; color: game.win.cow; font.pixelSize: 18 }
-                SpinBox {
-                    id: cowSpin
-                    Layout.preferredWidth: 96
-                    from: 0
-                    to: bridge.length
-                }
-                Button {
-                    text: qsTr("Ответить")
-                    highlighted: true
-                    enabled: !bridge.aiThinking
-                    onClicked: {
-                        errText.text = ""
-                        bridge.submitVerdict(bullSpin.value, cowSpin.value)
-                    }
-                }
-            }
 
             RowLayout {
                 visible: !game.solving
@@ -341,9 +310,12 @@ Page {
                     Layout.fillWidth: true
                     onClicked: {
                         endDialog.close()
-                        if (game.solving)
-                            bridge.startSolving(bridge.length, bridge.allowRepeat, bridge.aiLevel)
-                        else
+                        if (game.solving) {
+                            // секрет раскрыт — новая партия требует нового числа:
+                            // reset гасит стек до Home, затем Setup с пустым полем секрета
+                            bridge.reset()
+                            game.win.stackView.push("SetupPage.qml", { mode: "solving" })
+                        } else
                             bridge.startGame(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
                     }
                 }
