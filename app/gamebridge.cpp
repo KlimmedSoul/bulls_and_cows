@@ -20,13 +20,13 @@ constexpr int kThinkFastMs = 0;
 // Иерархия силы уровней — бюджетами оценки (см. bc::AiBudget) и вероятностью
 // промаха: промах — ход вслепую из live (bc::pickRandomConsistent), «потратил
 // ход впустую», но остаётся согласованным (ИИ тупит, не говорит невозможное).
-// «Новичок» — тот же greedy-критерий, что у остальных, но с калекой-бюджетом
-// (почти никогда не находит лучший ход — «логика начинающего») и промахами
-// в половине ходов. Кап пар ограничивает время хода (по замерам: «Мастер»
+// «Новичок» — anti-greedy: ВСЕГДА maximize-выбор (худший вопрос пула, бюджет
+// {50, 1M, 1}) плюс иногда слепой тычок — «логика начинающего»: угадывает
+// направление, мажет в деталях. Кап пар ограничивает время хода (по замерам: «Мастер»
 // 26M пар ≈ 250 мс ≤ 500 мс на core 0); «Средний» дополнительно берёт ход
 // из двух лучших, а не строго лучший, и на огромных live получает меньший
-// пул (5M пар). p — стартовые значения, калибровка под окно 10/50/90 —
-// за ревьюером.
+// пул (5M пар). p — стартовые значения, калибровка под окно 10/50/90 при
+// лимите 5 (±5 п.п.) — за ревьюером.
 constexpr double kBlunderNovice = 0.5;
 constexpr double kBlunderMiddle = 0.25;
 constexpr double kBlunderMaster = 0.10;
@@ -476,31 +476,25 @@ void GameBridge::emitFactualThought() {
 }
 
 std::string GameBridge::chooseMove() {
-  double blunder = 0.0;
-  const bc::AiBudget* budget = nullptr;
-  switch (aiLevel_) {
-    case AiLevel::Novice:
-      blunder = kBlunderNovice;
-      budget = &kBudgetNovice;
-      break;
-    case AiLevel::Middle:
-      blunder = kBlunderMiddle;
-      budget = &kBudgetMiddle;
-      break;
-    case AiLevel::Master:
-      blunder = kBlunderMaster;
-      budget = &kBudgetMaster;
-      break;
-  }
+  // Промах — бросок до выбора хода; вслепую — но из live: согласованный
+  // ход, ИИ тратит ход, не говоря невозможного.
   std::uniform_real_distribution<double> dice(0.0, 1.0);
+  const double blunder =
+      aiLevel_ == AiLevel::Novice
+          ? kBlunderNovice
+          : aiLevel_ == AiLevel::Middle ? kBlunderMiddle : kBlunderMaster;
   if (dice(rng_) < blunder) {
-    // Промах вслепую — но из live: согласованный ход, ИИ тратит ход,
-    // не говоря невозможного.
     return bc::pickRandomConsistent(candidates_, live_, rng_);
   }
-  // Ход берётся только из live (сыгранные уже исключены из live в
-  // filterConsistent).
-  return bc::pickExpectedSplit(candidates_, live_, *budget, rng_);
+  if (aiLevel_ == AiLevel::Novice) {
+    // «Новичок» — anti-greedy: системно бестолковые вопросы (логика есть
+    // и та же, выводы кривые), бюджет ниже — тот же пул оценки.
+    return bc::pickExpectedSplit(candidates_, live_, kBudgetNovice, rng_,
+                                 /*maximize=*/true);
+  }
+  const bc::AiBudget& budget =
+      aiLevel_ == AiLevel::Middle ? kBudgetMiddle : kBudgetMaster;
+  return bc::pickExpectedSplit(candidates_, live_, budget, rng_);
 }
 
 void GameBridge::playMove(const std::string& pick) {

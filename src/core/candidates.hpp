@@ -54,11 +54,14 @@ struct AiBudget {
 /// берётся лучший по budget.topK. Возврат всегда ∈ live — названный ход не
 /// может противоречить уже известным вердиктам. Детерминирована от rng
 /// (воспроизводимость при fixed seed). Кандидатов ≤ 2 — возвращается любой.
-/// Сыгранные ходы исключены из live самим filterConsistent — отдельный
-/// список игры не нужен.
+/// Аргумент maximize=false: тот же алгоритм, но минимизация Σ n_v²
+/// ЗАМЕЩАЕТСЯ максимизацией — «анти-greedy», системно бестолковый вопрос
+/// из пула. Tie-break, бюджеты и случайные выборки не меняются; ранний
+/// отказ при maximize неприменим (частичная сумма — нижняя граница итога).
 /// \throws std::invalid_argument при некорректных данных строк.
 std::string pickExpectedSplit(const std::vector<std::string>& space,
                               const std::vector<std::uint32_t>& live,
-                              const AiBudget& budget, std::mt19937& rng);
+                              const AiBudget& budget, std::mt19937& rng,
+                              bool maximize = false);
 
 }  // namespace bc

@@ -255,7 +255,8 @@ std::string pickRandomConsistent(const std::vector<std::string>& space,
 
 std::string pickExpectedSplit(const std::vector<std::string>& space,
                               const std::vector<std::uint32_t>& live,
-                              const AiBudget& budget, std::mt19937& rng) {
+                              const AiBudget& budget, std::mt19937& rng,
+                              bool maximize) {
   if (live.empty()) {
     return {};
   }
@@ -319,9 +320,17 @@ std::string pickExpectedSplit(const std::vector<std::string>& space,
   }
 
   for (const std::size_t ci : candSample) {
-    const long long abandon = found == topK ? bestSums[topK - 1] : -1;
-    const long long r = splitSum(codes, masks, codes[ci], masks[ci], len,
-                                 abandon, classSizes);
+    // maximize: минимизация -Σ ≡ максимизации Σ — top-k и tie-break
+    // («первый взятый при равенстве») работают как прежде. Ранний отказ
+    // только для min: частичная сумма монотонно растёт и для max она —
+    // нижняя граница итога, отбрасывать по ней нельзя.
+    const long long abandon =
+        !maximize && found == topK ? bestSums[topK - 1] : -1;
+    long long r = splitSum(codes, masks, codes[ci], masks[ci], len, abandon,
+                           classSizes);
+    if (maximize && r >= 0) {
+      r = -r;
+    }
     if (r >= 0) {
       insertBest(r, live[ci], topK, found, bestSums, bestIdxs);
     }
