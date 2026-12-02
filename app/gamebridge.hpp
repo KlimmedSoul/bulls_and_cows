@@ -12,6 +12,7 @@
 #include <QtQmlIntegration/qqmlintegration.h>
 
 #include "core/game.hpp"
+#include "core/presets.hpp"
 
 /// Адаптер bc:: ядра для QML: игровой логики здесь нет, только вызовы ядра.
 /// Guessing: secret() пуст в Setup/Playing, раскрыт в Won и Lost.
@@ -41,6 +42,7 @@ class GameBridge : public QObject {
   QVariantList history() const;
   QString secret() const;
   AiLevel aiLevel() const noexcept { return aiLevel_; }
+  int presetCount() const noexcept { return bc::presetCount(); }
   QString currentAiGuess() const { return currentAiGuess_; }
   bool aiThinking() const noexcept { return aiThinking_; }
   bool paused() const noexcept { return paused_; }
@@ -48,6 +50,12 @@ class GameBridge : public QObject {
   int aiAttemptsUsed() const noexcept;
 
   Q_INVOKABLE void startGame(int len, bool repeat, int limit);
+  /// Применить пресет к настройкам (len/repeat/limit) БЕЗ старта партии:
+  /// пресет — быстрый ввод, старт по-прежнему startGame/startSolving.
+  Q_INVOKABLE void applyPreset(int idx);
+  /// Индекс пресета, точно совпадающего с настройками, или -1 (подсветка).
+  /// limit < 0 — лимит не сравнивать (Solving, где его нет).
+  Q_INVOKABLE int presetForSettings(int len, bool repeat, int limit) const;
   Q_INVOKABLE void submitGuess(const QString& guess);
   /// ИИ отгадывает секрет игрока: level — AiLevel (Novice/Middle/Master).
   /// secret — загаданное число; пусто — сгенерировать (для автотестов).
@@ -95,6 +103,7 @@ class GameBridge : public QObject {
   Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
   Q_PROPERTY(Speed speed READ speed WRITE setSpeed NOTIFY speedChanged)
   Q_PROPERTY(int aiAttemptsUsed READ aiAttemptsUsed NOTIFY historyChanged)
+  Q_PROPERTY(int presetCount READ presetCount CONSTANT)
 
   int thinkDelayMs() const noexcept;
   void startThinking();

@@ -12,6 +12,11 @@ Page {
     // режим выбран карточкой на Home (push-свойство)
     property string mode: "guessing"
     readonly property bool solving: page.mode === "solving"
+    // Пресет, точно совпадающий с полями (подсветка); в solving лимита нет —
+    // передаём -1, ядро сравнивает только длину и повторы.
+    readonly property int preset: bridge.presetForSettings(
+        lenSpin.value, repSwitch.checked,
+        page.solving ? -1 : limitSpin.value)
 
     ButtonGroup { id: levelGroup }
 
@@ -53,6 +58,44 @@ Page {
                 checkable: true
                 ButtonGroup.group: levelGroup
                 Layout.fillWidth: true
+            }
+        }
+
+        Label {
+            text: qsTr("Сложность")
+            color: page.win.sub
+            font.pixelSize: 12
+            Layout.leftMargin: 4
+        }
+
+        RowLayout {
+            spacing: 8
+            Layout.preferredHeight: 48
+            Repeater {
+                model: ["🌱 Новичок", "🎯 Классика", "🔥 Мастер"]
+                delegate: Button {
+                    id: presetCard
+                    required property int index
+                    required property string modelData
+                    // совпадение с текущими полями — карточка подсвечена
+                    property bool selected: page.preset === index
+                    text: modelData
+                    Layout.fillWidth: true
+                    onClicked: {
+                        bridge.applyPreset(index)
+                        // сначала повторы: у длины потолок зависит от них
+                        repSwitch.checked = bridge.allowRepeat
+                        lenSpin.value = bridge.length
+                        limitSpin.value = bridge.attemptLimit
+                    }
+                    background: Rectangle {
+                        radius: 16
+                        color: page.win.card
+                        border.width: presetCard.selected ? 2 : 1
+                        border.color: presetCard.selected ? page.win.accent
+                                                          : page.win.line
+                    }
+                }
             }
         }
 
