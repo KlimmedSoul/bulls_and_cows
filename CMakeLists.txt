@@ -18,7 +18,8 @@ add_library(bc_core STATIC
   src/core/secret.cpp
   src/core/game.cpp
   src/core/presets.cpp
-  src/core/hint.cpp)
+  src/core/hint.cpp
+  src/core/stats.cpp)
 
 target_include_directories(bc_core
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)
