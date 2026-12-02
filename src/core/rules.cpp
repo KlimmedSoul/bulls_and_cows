@@ -1,6 +1,7 @@
 #include "core/rules.hpp"
 
 #include <stdexcept>
+#include <string>
 
 namespace bc {
 
@@ -10,14 +11,16 @@ constexpr int kMinLength = 2;
 constexpr int kMaxLength = 10;
 }  // namespace
 
-bool isValid(const GameConfig& cfg) noexcept {
+bool isValidGameConfig(const GameConfig& cfg) noexcept {
   return cfg.length >= kMinLength && cfg.length <= kMaxLength;
 }
 
-void validate(const GameConfig& cfg) {
-  if (!isValid(cfg)) {
+void validateGameConfig(const GameConfig& cfg) {
+  if (!isValidGameConfig(cfg)) {
     throw std::invalid_argument(
-        "GameConfig::length must be in range [2, 10]");
+        "GameConfig::length must be in range [" +
+        std::to_string(kMinLength) + ", " + std::to_string(kMaxLength) +
+        "]");
   }
 }
 

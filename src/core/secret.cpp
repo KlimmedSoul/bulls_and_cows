@@ -6,7 +6,7 @@
 namespace bc {
 
 std::string generateSecret(const GameConfig& cfg, std::mt19937& rng) {
-  validate(cfg);
+  validateGameConfig(cfg);
 
   std::string secret;
   secret.reserve(cfg.length);

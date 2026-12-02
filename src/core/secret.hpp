@@ -1,5 +1,8 @@
 #pragma once
 
+/// \file
+/// Генерация загаданной последовательности по конфигурации.
+
 #include <random>
 #include <string>
 

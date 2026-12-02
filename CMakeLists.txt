@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 
 project(BullsAndCows
         VERSION 0.1.0
-        DESCRIPTION "Bulls and Cows game (C++17/Qt6)"
+        DESCRIPTION "Bulls and Cows game (C++17 core)"
         LANGUAGES CXX)
 
 # Единые требования к стандарту для всех целей проекта.
@@ -19,12 +19,9 @@ add_library(bc_core STATIC
   src/core/rules.cpp
   src/core/score.cpp
   src/core/secret.cpp
-  src/core/feedback.cpp)
+  src/core/game.cpp)
 
 target_include_directories(bc_core
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)
 
 target_compile_features(bc_core PUBLIC cxx_std_17)
-
-set_target_properties(bc_core PROPERTIES
-  OUTPUT_NAME bc_core)
