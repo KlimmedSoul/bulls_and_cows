@@ -59,6 +59,21 @@ ApplicationWindow {
             }
             Item { Layout.fillWidth: true }
             ToolButton {
+                visible: bridge.phase === GameBridge.Playing && bridge.mode === GameBridge.Solving
+                text: bridge.paused ? "▶" : "⏸"
+                font.pixelSize: 20
+                onClicked: bridge.setPaused(!bridge.paused)
+            }
+            ToolButton {
+                visible: bridge.phase === GameBridge.Playing && bridge.mode === GameBridge.Solving
+                // Turbo — служебная скорость (env BC_AI_TURBO для QML-смоуков),
+                // пользователю доступен только обычный ход и «Ускорить».
+                text: bridge.speed === GameBridge.Normal ? qsTr("Ускорить")
+                                                        : qsTr("Замедлить")
+                onClicked: bridge.speed = bridge.speed === GameBridge.Normal
+                                       ? GameBridge.Fast : GameBridge.Normal
+            }
+            ToolButton {
                 text: win.dark ? "☀" : "☾"
                 font.pixelSize: 20
                 onClicked: win.dark = !win.dark

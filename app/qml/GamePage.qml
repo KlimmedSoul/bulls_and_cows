@@ -12,6 +12,7 @@ Page {
     // TypeError в stderr.
     property var win: null
     onWindowChanged: if (game.window) win = game.window
+    readonly property bool solving: bridge.mode === GameBridge.Solving
     readonly property int attemptW: bridge.length * 18 + 10
     // последняя строка — из уже синхронизированной модели, без чтения bridge.history
     readonly property var lastRow: rows.count > 0 ? rows.get(rows.count - 1) : null
@@ -48,6 +49,8 @@ Page {
         function onHistoryChanged() {
             game.syncRows()
             guessField.clear()
+            bullSpin.value = 0
+            cowSpin.value = 0
         }
         function onErrorOccurred(message) { errText.text = message }
         function onPhaseChanged() {
@@ -73,15 +76,18 @@ Page {
             RowLayout {
                 spacing: 12
                 Label {
-                    text: bridge.attemptLimit > 0
-                          ? qsTr("Попыток %1 / %2").arg(bridge.attemptsUsed).arg(bridge.attemptLimit)
-                          : qsTr("Попыток %1").arg(bridge.attemptsUsed)
-                    color: bridge.attemptLimit > 0 && bridge.attemptLimit - bridge.attemptsUsed <= 2
+                    text: game.solving
+                          ? qsTr("Попыток ИИ: %1").arg(bridge.aiAttemptsUsed)
+                          : bridge.attemptLimit > 0
+                            ? qsTr("Попыток %1 / %2").arg(bridge.attemptsUsed).arg(bridge.attemptLimit)
+                            : qsTr("Попыток %1").arg(bridge.attemptsUsed)
+                    color: !game.solving && bridge.attemptLimit > 0
+                           && bridge.attemptLimit - bridge.attemptsUsed <= 2
                            ? game.win.error : game.win.sub
                     font.pixelSize: 12
                 }
                 ProgressBar {
-                    visible: bridge.attemptLimit > 0
+                    visible: !game.solving && bridge.attemptLimit > 0
                     Layout.fillWidth: true
                     from: 0
                     to: bridge.attemptLimit
@@ -92,7 +98,37 @@ Page {
 
             Item { Layout.preferredHeight: 12 }
 
+            // Solving: текущее предположение компьютера
+            ColumnLayout {
+                visible: game.solving
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 4
+                opacity: bridge.aiThinking ? 0.5 : 1
+                Behavior on opacity { NumberAnimation { duration: 180 } }
+                Label {
+                    text: qsTr("Компьютер предполагает")
+                    color: game.win.sub
+                    font.pixelSize: 12
+                }
+                Label {
+                    text: bridge.currentAiGuess !== ""
+                          ? bridge.currentAiGuess.split("").join(" ")
+                          : "• ".repeat(bridge.length).trim()
+                    color: game.win.ink
+                    font.pixelSize: 40
+                    font.bold: true
+                    font.family: game.win.mono
+                }
+                Label {
+                    visible: bridge.aiThinking
+                    text: qsTr("Думаю…")
+                    color: game.win.sub
+                    font.pixelSize: 12
+                }
+            }
+
             RowLayout {
+                visible: !game.solving
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 10
                 Label {
@@ -118,7 +154,37 @@ Page {
 
             Item { Layout.fillHeight: true }
 
+            // Solving: вердикт игрока на последний ход ИИ
             RowLayout {
+                visible: game.solving
+                spacing: 8
+                Label { text: "🐂"; color: game.win.bull; font.pixelSize: 18 }
+                SpinBox {
+                    id: bullSpin
+                    Layout.preferredWidth: 96
+                    from: 0
+                    to: bridge.length
+                }
+                Label { text: "🐄"; color: game.win.cow; font.pixelSize: 18 }
+                SpinBox {
+                    id: cowSpin
+                    Layout.preferredWidth: 96
+                    from: 0
+                    to: bridge.length
+                }
+                Button {
+                    text: qsTr("Ответить")
+                    highlighted: true
+                    enabled: !bridge.aiThinking
+                    onClicked: {
+                        errText.text = ""
+                        bridge.submitVerdict(bullSpin.value, cowSpin.value)
+                    }
+                }
+            }
+
+            RowLayout {
+                visible: !game.solving
                 spacing: 8
                 TextField {
                     id: guessField
@@ -233,16 +299,26 @@ Page {
         contentItem: ColumnLayout {
             spacing: 12
             Label {
-                text: bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение")
-                color: bridge.phase === GameBridge.Won ? game.win.success : game.win.error
+                text: game.solving
+                      ? bridge.phase === GameBridge.Won ? qsTr("Компьютер победил") : qsTr("Противоречие")
+                      : bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение")
+                color: game.solving
+                       ? bridge.phase === GameBridge.Won ? game.win.error : game.win.success
+                       : bridge.phase === GameBridge.Won ? game.win.success : game.win.error
                 font.pixelSize: 22
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
             }
             Label {
-                text: bridge.phase === GameBridge.Won
-                      ? qsTr("Отгадано за %1 попыток.").arg(bridge.attemptsUsed)
-                      : qsTr("Не отгадано за %1 попыток (лимит).").arg(bridge.attemptsUsed)
+                text: game.solving
+                      ? bridge.phase === GameBridge.Won
+                        ? qsTr("Компьютер угадал за %1 %2.").arg(bridge.aiAttemptsUsed)
+                            .arg(game.plural(bridge.aiAttemptsUsed, "попытку", "попытки", "попыток"))
+                        : errText.text !== "" ? errText.text
+                            : qsTr("Компьютер не смог продолжить.")
+                      : bridge.phase === GameBridge.Won
+                        ? qsTr("Отгадано за %1 попыток.").arg(bridge.attemptsUsed)
+                        : qsTr("Не отгадано за %1 попыток (лимит).").arg(bridge.attemptsUsed)
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
             }
@@ -265,7 +341,10 @@ Page {
                     Layout.fillWidth: true
                     onClicked: {
                         endDialog.close()
-                        bridge.startGame(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
+                        if (game.solving)
+                            bridge.startSolving(bridge.length, bridge.allowRepeat, bridge.aiLevel)
+                        else
+                            bridge.startGame(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
                     }
                 }
                 Button {
