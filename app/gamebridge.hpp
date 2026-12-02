@@ -5,6 +5,7 @@
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QVariantList>
+#include <QtQmlIntegration/qqmlintegration.h>
 
 #include "core/game.hpp"
 
@@ -13,6 +14,7 @@
 /// раскрыт в Won и Lost.
 class GameBridge : public QObject {
   Q_OBJECT
+  QML_ELEMENT
  public:
   enum Phase { Setup, Playing, Won, Lost };
   Q_ENUM(Phase)
