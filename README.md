@@ -22,12 +22,12 @@
 
 ## Сборка
 
-Требуется Qt 6 (base + declarative) и CMake ≥ 3.21.
+Требуется Qt 6 (base + declarative + QuickControls2) и CMake ≥ 3.21.
 
 ```bash
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/bulls_and_cows
+./build/app/bulls_and_cows
 ```
 
 ## Конвенции проекта

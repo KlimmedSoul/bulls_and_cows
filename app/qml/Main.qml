@@ -3,7 +3,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 ApplicationWindow {
-    id: window
     width: 420
     height: 640
     visible: true
@@ -22,14 +21,12 @@ ApplicationWindow {
         Button {
             text: qsTr("Я отгадываю")
             Layout.alignment: Qt.AlignHCenter
-            Layout.fillWidth: true
             onClicked: console.log("mode: guess")
         }
 
         Button {
             text: qsTr("Я загадываю")
             Layout.alignment: Qt.AlignHCenter
-            Layout.fillWidth: true
             onClicked: console.log("mode: think")
         }
     }
