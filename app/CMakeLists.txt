@@ -13,6 +13,9 @@ qt_add_qml_module(bulls_and_cows
   OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml_modules/bulls_and_cows
   QML_FILES qml/Main.qml)
 
-# На shared-Qt QML-плагины подгружаются в рантайме; статический импорт-скан
-# не нужен и лишь сыпет warning'ами об отсутствующих plugin-таргетах.
-set_property(TARGET bulls_and_cows PROPERTY QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
+# Варнинг об отсутствующих plugin-таргетах — болячка дистрибутивного shared Qt;
+# в shared-сборке QML-плагины подгружаются динамически, а в статической скан
+# нужен, поэтому подавление только при shared.
+if(QT6_IS_SHARED_LIBS_BUILD)
+  set_property(TARGET bulls_and_cows PROPERTY QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
+endif()
