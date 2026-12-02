@@ -56,8 +56,13 @@ Page {
             guessField.clear()
         }
         function onErrorOccurred(message) { errText.text = message }
+        function onHintReady(position, digit) {
+            hintText.text = qsTr("Цифра %1 на позиции %2").arg(digit).arg(position)
+        }
         function onPhaseChanged() {
-            if (bridge.phase === GameBridge.Won || bridge.phase === GameBridge.Lost)
+            if (bridge.phase === GameBridge.Playing)
+                hintText.text = ""
+            else if (bridge.phase === GameBridge.Won || bridge.phase === GameBridge.Lost)
                 endDialog.open()
         }
     }
@@ -183,6 +188,27 @@ Page {
                         bridge.submitGuess(guessField.text)
                     }
                 }
+                Button {
+                    id: hintBtn
+                    text: qsTr("💡 Подсказка")
+                    flat: true
+                    // guessing-only: в solving ряд с вводом скрыт, дублируем явно
+                    visible: !game.solving
+                    enabled: !bridge.hintUsed && bridge.phase === GameBridge.Playing
+                    onClicked: bridge.requestHint()
+                }
+            }
+
+            Label {
+                id: hintText
+                visible: text !== ""
+                // подсказка остаётся видимой до конца партии — игрок на неё опирается
+                opacity: bridge.hintUsed ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                color: game.win.success
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
             }
 
             Label {

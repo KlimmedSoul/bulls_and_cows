@@ -48,6 +48,7 @@ class GameBridge : public QObject {
   bool paused() const noexcept { return paused_; }
   enum Speed speed() const noexcept { return speed_; }
   int aiAttemptsUsed() const noexcept;
+  bool hintUsed() const noexcept { return hintUsed_; }
 
   Q_INVOKABLE void startGame(int len, bool repeat, int limit);
   /// Применить пресет к настройкам (len/repeat/limit) БЕЗ старта партии:
@@ -69,6 +70,9 @@ class GameBridge : public QObject {
   /// (вердикты считает приложение), API сохранено для автотестов.
   Q_INVOKABLE void submitVerdict(int bulls, int cows);
   Q_INVOKABLE void setPaused(bool on);
+  /// Подсказка «цифра на позиции»: одна на партию, только guessing и Playing.
+  /// Повтор — errorOccurred; вне партии/режима — errorOccurred.
+  Q_INVOKABLE void requestHint();
   Q_INVOKABLE void reset();
   void setSpeed(enum Speed s);
 
@@ -86,6 +90,9 @@ class GameBridge : public QObject {
   void pausedChanged();
   void speedChanged();
   void newAiGuess(const QString& guess);
+  void hintUsedChanged();
+  /// Позиция 1-based (ядро отдаёт 0-based — конвертируем здесь, QML не думает).
+  void hintReady(int position, int digit);
 
  private:
   Q_PROPERTY(Phase phase READ phase NOTIFY phaseChanged)
@@ -103,6 +110,7 @@ class GameBridge : public QObject {
   Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
   Q_PROPERTY(Speed speed READ speed WRITE setSpeed NOTIFY speedChanged)
   Q_PROPERTY(int aiAttemptsUsed READ aiAttemptsUsed NOTIFY historyChanged)
+  Q_PROPERTY(bool hintUsed READ hintUsed NOTIFY hintUsedChanged)
   Q_PROPERTY(int presetCount READ presetCount CONSTANT)
 
   int thinkDelayMs() const noexcept;
@@ -124,5 +132,6 @@ class GameBridge : public QObject {
   bool aiThinking_ = false;
   bool paused_ = false;
   enum Speed speed_ = Normal;
+  bool hintUsed_ = false;  // однократность подсказки — здесь, GameState не распушается
   AiLevel aiLevel_ = AiLevel::Middle;  // по умолчанию — «Средний»
 };

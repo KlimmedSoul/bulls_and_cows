@@ -10,6 +10,7 @@
 #include <QtCore/QVariantMap>
 
 #include "core/candidates.hpp"
+#include "core/hint.hpp"
 #include "core/secret.hpp"
 
 namespace {
@@ -79,6 +80,10 @@ void GameBridge::startGame(int len, bool repeat, int limit) {
   if (mode_ != Guessing) {
     mode_ = Guessing;
     emit modeChanged();
+  }
+  if (hintUsed_) {
+    hintUsed_ = false;
+    emit hintUsedChanged();
   }
   if (cfg.length != old.length) {
     emit lengthChanged();
@@ -430,10 +435,29 @@ void GameBridge::onThinkTimeout() {
   startThinking();
 }
 
+void GameBridge::requestHint() {
+  if (hintUsed_) {
+    emit errorOccurred(tr("Подсказка уже использована"));
+    return;
+  }
+  if (phase_ != Playing || mode_ != Guessing) {
+    emit errorOccurred(tr("Сейчас не время"));
+    return;
+  }
+  hintUsed_ = true;
+  emit hintUsedChanged();
+  const bc::Hint hint = bc::makeHint(game_, rng_);
+  emit hintReady(hint.index + 1, hint.digit);
+}
+
 void GameBridge::reset() {
   thinkTimer_.stop();
   std::vector<std::string>().swap(candidates_);
   std::vector<std::uint32_t>().swap(live_);
+  if (hintUsed_) {
+    hintUsed_ = false;
+    emit hintUsedChanged();
+  }
   if (!game_.history.empty()) {
     game_.history.clear();
     emit historyChanged();
