@@ -1,57 +1,113 @@
 #pragma once
 
+#include <cstdint>
 #include <random>
+#include <string>
+#include <vector>
 
 #include <QtCore/QObject>
 #include <QtCore/QString>
+#include <QtCore/QTimer>
 #include <QtCore/QVariantList>
 #include <QtQmlIntegration/qqmlintegration.h>
 
 #include "core/game.hpp"
 
 /// Адаптер bc:: ядра для QML: игровой логики здесь нет, только вызовы ядра.
-/// Секрет наружу не отдаётся до конца партии: secret() пуст в Setup/Playing,
-/// раскрыт в Won и Lost.
+/// Guessing: secret() пуст в Setup/Playing, раскрыт в Won и Lost.
+/// Solving: секрета игрока в мосте нет вовсе — только кандидатные множества
+/// ядра; вердикт игрока приходит как пара (bulls, cows).
 class GameBridge : public QObject {
   Q_OBJECT
   QML_ELEMENT
  public:
   enum Phase { Setup, Playing, Won, Lost };
   Q_ENUM(Phase)
+  enum Mode { Guessing, Solving };
+  Q_ENUM(Mode)
+  enum Speed { Normal, Fast, Turbo };
+  Q_ENUM(Speed)
+  enum class AiLevel { Novice, Middle, Master };
+  Q_ENUM(AiLevel)
 
   explicit GameBridge(QObject* parent = nullptr);
 
   enum Phase phase() const noexcept { return phase_; }
+  enum Mode mode() const noexcept { return mode_; }
   int length() const noexcept { return game_.config.length; }
   bool allowRepeat() const noexcept { return game_.config.allowRepeat; }
   int attemptLimit() const noexcept { return attemptLimit_; }
   int attemptsUsed() const noexcept;
   QVariantList history() const;
   QString secret() const;
+  AiLevel aiLevel() const noexcept { return aiLevel_; }
+  QString currentAiGuess() const { return currentAiGuess_; }
+  bool aiThinking() const noexcept { return aiThinking_; }
+  bool paused() const noexcept { return paused_; }
+  enum Speed speed() const noexcept { return speed_; }
+  int aiAttemptsUsed() const noexcept;
 
   Q_INVOKABLE void startGame(int len, bool repeat, int limit);
   Q_INVOKABLE void submitGuess(const QString& guess);
+  /// ИИ отгадывает секрет игрока: level — AiLevel (Novice/Middle/Master).
+  Q_INVOKABLE void startSolving(int len, bool repeat, int level);
+  /// Вердикт на последний ход ИИ. Неверный или противоречащий истории —
+  /// errorOccurred без мутации состояния.
+  Q_INVOKABLE void submitVerdict(int bulls, int cows);
+  Q_INVOKABLE void setPaused(bool on);
   Q_INVOKABLE void reset();
+  void setSpeed(enum Speed s);
 
  signals:
   void phaseChanged();
+  void modeChanged();
   void lengthChanged();
   void allowRepeatChanged();
   void attemptLimitChanged();
   void historyChanged();
   void errorOccurred(const QString& message);
+  void aiLevelChanged();
+  void currentAiGuessChanged();
+  void aiThinkingChanged();
+  void pausedChanged();
+  void speedChanged();
+  void newAiGuess(const QString& guess);
 
  private:
   Q_PROPERTY(Phase phase READ phase NOTIFY phaseChanged)
+  Q_PROPERTY(Mode mode READ mode NOTIFY modeChanged)
   Q_PROPERTY(int length READ length NOTIFY lengthChanged)
   Q_PROPERTY(bool allowRepeat READ allowRepeat NOTIFY allowRepeatChanged)
   Q_PROPERTY(int attemptLimit READ attemptLimit NOTIFY attemptLimitChanged)
   Q_PROPERTY(int attemptsUsed READ attemptsUsed NOTIFY historyChanged)
   Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
   Q_PROPERTY(QString secret READ secret NOTIFY phaseChanged)
+  Q_PROPERTY(AiLevel aiLevel READ aiLevel NOTIFY aiLevelChanged)
+  Q_PROPERTY(QString currentAiGuess READ currentAiGuess
+             NOTIFY currentAiGuessChanged)
+  Q_PROPERTY(bool aiThinking READ aiThinking NOTIFY aiThinkingChanged)
+  Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
+  Q_PROPERTY(Speed speed READ speed WRITE setSpeed NOTIFY speedChanged)
+  Q_PROPERTY(int aiAttemptsUsed READ aiAttemptsUsed NOTIFY historyChanged)
+
+  int thinkDelayMs() const noexcept;
+  void startThinking();
+  void onThinkTimeout();
 
   bc::GameState game_;  // единственный источник истории попыток
   std::mt19937 rng_;
   enum Phase phase_ = Setup;
+  enum Mode mode_ = Guessing;
   int attemptLimit_ = 0;
+
+  QTimer thinkTimer_;  // singleShot: пауза перед следующим ходом ИИ
+  // Кандидатные множества Solving: candidates_ — полный легальный набор
+  // (неизменен за партию), live_ — индексы согласованных с вердиктами.
+  std::vector<std::string> candidates_;
+  std::vector<std::uint32_t> live_;
+  QString currentAiGuess_;
+  bool aiThinking_ = false;
+  bool paused_ = false;
+  enum Speed speed_ = Normal;
+  AiLevel aiLevel_ = AiLevel::Middle;  // по умолчанию — «Средний»
 };
