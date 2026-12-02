@@ -1,0 +1,21 @@
+# Main.qml живёт в qml/ — без QTP0004 CMake warn'ит про ресурсный путь.
+qt_policy(SET QTP0004 NEW)
+
+qt_add_executable(bulls_and_cows MACOSX_BUNDLE WIN32 main.cpp)
+
+target_link_libraries(bulls_and_cows PRIVATE bc_core Qt6::Quick Qt6::QuickControls2)
+
+# OUTPUT_DIRECTORY уводит служебную директорию модуля (qmldir/qmltypes) из
+# app/ — иначе она коллидирует с одноимённым исполняемым файлом.
+qt_add_qml_module(bulls_and_cows
+  URI bulls_and_cows
+  VERSION 1.0
+  OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml_modules/bulls_and_cows
+  QML_FILES qml/Main.qml)
+
+# Варнинг об отсутствующих plugin-таргетах — болячка дистрибутивного shared Qt;
+# в shared-сборке QML-плагины подгружаются динамически, а в статической скан
+# нужен, поэтому подавление только при shared.
+if(QT6_IS_SHARED_LIBS_BUILD)
+  set_property(TARGET bulls_and_cows PROPERTY QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
+endif()
