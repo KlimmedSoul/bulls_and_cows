@@ -5,6 +5,7 @@ import QtQuick.Layouts
 
 Page {
     id: game
+    objectName: "GamePage"
     // Окно кэшируется на первом attached-значении: при pop-переходе StackView
     // страница отсоединяется от окна ещё до уничтожения, и прямая привязка к
     // Window.window пересчитывается в null — все win.* биндинги тогда сыпят
@@ -194,8 +195,10 @@ Page {
                     required property var model
                     width: historyView.width
                     height: 40
-                    radius: 8
+                    radius: 10
                     color: game.win.card
+                    border.width: 1
+                    border.color: game.win.line
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 12
