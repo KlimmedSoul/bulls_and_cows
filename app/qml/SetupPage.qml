@@ -9,8 +9,11 @@ Page {
     // Кэш окна — см. комментарий в GamePage.qml (не пересчитывать на null при pop).
     property var win: null
     onWindowChanged: if (page.window) win = page.window
-    // режим выбран карточкой на Home (push-свойство); мост пока играет только Guessing
+    // режим выбран карточкой на Home (push-свойство)
     property string mode: "guessing"
+    readonly property bool solving: page.mode === "solving"
+
+    ButtonGroup { id: levelGroup }
 
     ColumnLayout {
         anchors.centerIn: parent
@@ -18,11 +21,39 @@ Page {
         spacing: 12
 
         Label {
-            text: page.mode === "solving" ? qsTr("Режим: я загадываю")
-                                          : qsTr("Режим: я отгадываю")
+            text: page.solving ? qsTr("Режим: я загадываю")
+                               : qsTr("Режим: я отгадываю")
             color: page.win.sub
             font.pixelSize: 12
             Layout.leftMargin: 4
+        }
+
+        RowLayout {
+            visible: page.solving
+            spacing: 8
+            Layout.preferredHeight: 48
+            Button {
+                id: noviceBtn
+                text: qsTr("🌱 Новичок")
+                checkable: true
+                ButtonGroup.group: levelGroup
+                Layout.fillWidth: true
+            }
+            Button {
+                id: middleBtn
+                text: qsTr("🎯 Средний")
+                checkable: true
+                checked: true
+                ButtonGroup.group: levelGroup
+                Layout.fillWidth: true
+            }
+            Button {
+                id: masterBtn
+                text: qsTr("🔥 Мастер")
+                checkable: true
+                ButtonGroup.group: levelGroup
+                Layout.fillWidth: true
+            }
         }
 
         RowLayout {
@@ -40,6 +71,7 @@ Page {
         }
 
         RowLayout {
+            visible: !page.solving
             spacing: 12
             Layout.preferredHeight: 48
             Label { text: qsTr("Лимит попыток"); Layout.fillWidth: true }
@@ -47,6 +79,7 @@ Page {
         }
 
         Label {
+            visible: !page.solving
             text: limitSpin.value === 0 ? qsTr("0 — играть без лимита") : ""
             color: page.win.sub
             font.pixelSize: 12
@@ -68,7 +101,14 @@ Page {
             Layout.topMargin: 8
             onClicked: {
                 errText.text = ""
-                bridge.startGame(lenSpin.value, repSwitch.checked, limitSpin.value)
+                if (page.solving)
+                    bridge.startSolving(
+                        lenSpin.value, repSwitch.checked,
+                        noviceBtn.checked ? GameBridge.Novice
+                                          : middleBtn.checked ? GameBridge.Middle
+                                                              : GameBridge.Master)
+                else
+                    bridge.startGame(lenSpin.value, repSwitch.checked, limitSpin.value)
             }
         }
     }

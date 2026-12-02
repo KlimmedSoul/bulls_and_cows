@@ -12,7 +12,7 @@ Page {
     onWindowChanged: if (home.window) win = home.window
     readonly property bool wide: width >= 720
     // Выбор режима карточкой — навигационный контекст для Setup
-    // (мост пока знает только Guessing-партию через startGame).
+    // (Guessing -> startGame, Solving -> startSolving).
     property string chosenMode: "guessing"
 
     Component.onCompleted: {
@@ -64,16 +64,19 @@ Page {
             }
 
             ModeCard {
+                id: cardSolve
+                objectName: "CardSolve"
                 win: home.win
                 tall: home.wide
                 emoji: "🐄"
                 title: qsTr("Я загадываю")
                 sub: qsTr("Программа будет отгадывать")
-                hint: qsTr("скоро")
-                // Solving-режима в GameBridge ещё нет (ср. gamebridge.hpp).
-                enabled: false
                 Layout.fillWidth: true
                 Layout.preferredHeight: home.wide ? 170 : 84
+                onClicked: {
+                    home.chosenMode = "solving"
+                    home.win.stackView.push("SetupPage.qml", { mode: home.chosenMode })
+                }
             }
 
             ModeCard {
