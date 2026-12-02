@@ -91,11 +91,15 @@ ApplicationWindow {
             if (bridge.phase === GameBridge.Playing) {
                 // Setup теперь не на дне стека — ориентируемся на текущий экран
                 const cur = stack.currentItem
-                if (!cur || cur.objectName !== "GamePage")
+                if (!cur || cur.objectName === "VeilPage")
+                    // хот-сит: после ширмы игра идёт ВМЕСТО неё, Veil не
+                    // переживает раунд под GamePage
+                    stack.replace("GamePage.qml")
+                else if (cur.objectName !== "GamePage")
                     stack.push("GamePage.qml")
             } else if (bridge.phase === GameBridge.MakerSecret) {
                 // хот-сит: «загадай число» идёт вместо текущей страницы,
-                // стек матча не разрастается (Setup/GamePage сменяются)
+                // стек матча не разрастается (Setup/Veil/GamePage сменяются)
                 stack.replace("HotseatSecretPage.qml")
             } else if (bridge.phase === GameBridge.Veil) {
                 stack.replace("VeilPage.qml")
