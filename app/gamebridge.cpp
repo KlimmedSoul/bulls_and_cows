@@ -11,6 +11,24 @@
 #include "core/hint.hpp"
 #include "statsstore.hpp"
 
+namespace {
+/// Русская согласующая форма «попытка» для оборота «за N …»:
+/// 1 — попытку, 2–4 — попытки, 11–14 и 5–9/0 — попыток.
+QString attemptsWord(int n) {
+  const int a = n % 100, b = n % 10;
+  if (a >= 11 && a <= 14) {
+    return QStringLiteral("попыток");
+  }
+  if (b == 1) {
+    return QStringLiteral("попытку");
+  }
+  if (b >= 2 && b <= 4) {
+    return QStringLiteral("попытки");
+  }
+  return QStringLiteral("попыток");
+}
+}  // namespace
+
 GameBridge::GameBridge(QObject* parent)
     : QObject(parent), rng_(std::random_device{}()) {
   // Чтение хранилища — ровно один раз на запуск (дальше только запись на финал).
@@ -179,30 +197,38 @@ void GameBridge::finishHotseatRound(bool solved) {
 
   const QString p1 = tr("Игрок 1");
   const QString p2 = tr("Игрок 2");
+  // «Матч за …» требует винительного («за Игрока 1»), словарь — именительный.
+  const QString p1gen = tr("Игрока 1");
+  const QString p2gen = tr("Игрока 2");
   QString text;
   if (out.result == bc::RoundResult::OpponentPending) {
     const QString what = solved
-                             ? tr("%1 угадал за %2 попыток")
-                                   .arg(guesser == 0 ? p1 : p2)
-                                   .arg(attempts)
-                             : tr("%1 не угадал за %2 попыток")
-                                   .arg(guesser == 0 ? p1 : p2)
-                                   .arg(attempts);
+                             ? tr("%1 угадал за %2 %3")
+                                   .arg(guesser == 0 ? p1 : p2, QString::number(attempts),
+                                        attemptsWord(attempts))
+                             : tr("%1 не угадал за %2 %3")
+                                   .arg(guesser == 0 ? p1 : p2, QString::number(attempts),
+                                        attemptsWord(attempts));
     text = tr("%1. Теперь %2 загадывает, а %3 отгадывает.")
                .arg(what, bc::turnIndex(match_.maker) == 0 ? p1 : p2,
                     bc::turnIndex(match_.maker) == 0 ? p2 : p1);
   } else if (out.result == bc::RoundResult::FewerAttempts) {
-    text = tr("%1 угадал за %2 попыток, %3 — за %4. Матч за %1: меньше попыток.")
+    text = tr("%1 угадал за %2 %3, %4 — за %5 %6. Матч за %7: меньше попыток.")
                .arg(out.winner == 0 ? p1 : p2)
                .arg(match_.attempts[out.winner])
+               .arg(attemptsWord(match_.attempts[out.winner]))
                .arg(out.winner == 0 ? p2 : p1)
                .arg(match_.attempts[1 - out.winner])
-               .arg(out.winner == 0 ? p1 : p2);
+               .arg(attemptsWord(match_.attempts[1 - out.winner]))
+               .arg(out.winner == 0 ? p1gen : p2gen);
   } else if (out.result == bc::RoundResult::OpponentMissed) {
-    text = tr("%1 угадал, %2 не успел. Матч за %1.")
-               .arg(out.winner == 0 ? p1 : p2, out.winner == 0 ? p2 : p1);
+    text = tr("%1 угадал, %2 не успел. Матч за %3.")
+               .arg(out.winner == 0 ? p1 : p2, out.winner == 0 ? p2 : p1,
+                    out.winner == 0 ? p1gen : p2gen);
   } else if (match_.guessed[0]) {  // оба угадали одинаково
-    text = tr("Оба угадали за %1 попыток — ничья.").arg(match_.attempts[0]);
+    text = tr("Оба угадали за %1 %2 — ничья.")
+               .arg(match_.attempts[0])
+               .arg(attemptsWord(match_.attempts[0]));
   } else {
     text = tr("Никто не угадал — ничья.");
   }
@@ -364,6 +390,7 @@ void GameBridge::reset() {
   if (mode_ != Guessing) {  // выход из хот-сита: матч и его секрет снимаются
     match_ = bc::MatchState{};
     roundText_.clear();
+    game_.secret.clear();  // и из Veil (история пуста) — оборонительно
     mode_ = Guessing;
     emit modeChanged();
     emit hotseatChanged();
