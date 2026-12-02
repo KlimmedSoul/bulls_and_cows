@@ -9,16 +9,9 @@ Page {
     // Кэш окна — см. комментарий в GamePage.qml (не пересчитывать на null при pop).
     property var win: null
     onWindowChanged: if (page.window) win = page.window
-    // режим выбран карточкой на Home (push-свойство)
-    property string mode: "guessing"
-    readonly property bool solving: page.mode === "solving"
-    // Пресет, точно совпадающий с полями (подсветка); в solving лимита нет —
-    // передаём -1, ядро сравнивает только длину и повторы.
+    // Пресет, точно совпадающий с полями (подсветка).
     readonly property int preset: bridge.presetForSettings(
-        lenSpin.value, repSwitch.checked,
-        page.solving ? -1 : limitSpin.value)
-
-    ButtonGroup { id: levelGroup }
+        lenSpin.value, repSwitch.checked, limitSpin.value)
 
     ColumnLayout {
         anchors.centerIn: parent
@@ -26,39 +19,10 @@ Page {
         spacing: 12
 
         Label {
-            text: page.solving ? qsTr("Режим: я загадываю")
-                               : qsTr("Режим: я отгадываю")
+            text: qsTr("Режим: я отгадываю")
             color: page.win.sub
             font.pixelSize: 12
             Layout.leftMargin: 4
-        }
-
-        RowLayout {
-            visible: page.solving
-            spacing: 8
-            Layout.preferredHeight: 48
-            Button {
-                id: noviceBtn
-                text: qsTr("🌱 Новичок")
-                checkable: true
-                ButtonGroup.group: levelGroup
-                Layout.fillWidth: true
-            }
-            Button {
-                id: middleBtn
-                text: qsTr("🎯 Средний")
-                checkable: true
-                checked: true
-                ButtonGroup.group: levelGroup
-                Layout.fillWidth: true
-            }
-            Button {
-                id: masterBtn
-                text: qsTr("🔥 Мастер")
-                checkable: true
-                ButtonGroup.group: levelGroup
-                Layout.fillWidth: true
-            }
         }
 
         Label {
@@ -107,7 +71,8 @@ Page {
                 id: lenSpin
                 Layout.preferredWidth: 150
                 from: 2
-                // Повторы: 10^7 уже за kMaxSecrets, без повторов P(10,10) влезает.
+                // Ограничение прежнее: с повторами максимум 6, без повторов
+                // P(10,10) влезает целиком.
                 to: repSwitch.checked ? 6 : 10
                 value: 4
                 onToChanged: if (value > to) value = to
@@ -137,37 +102,7 @@ Page {
             Switch { id: repSwitch }
         }
 
-        ColumnLayout {
-            visible: page.solving
-            spacing: 4
-            Label {
-                text: qsTr("Загадай число")
-                color: page.win.sub
-                font.pixelSize: 12
-                Layout.leftMargin: 4
-            }
-            TextField {
-                id: secretField
-                Layout.fillWidth: true
-                Layout.preferredHeight: 52
-                maximumLength: lenSpin.value
-                inputMethodHints: Qt.ImhDigitsOnly
-                validator: RegularExpressionValidator { regularExpression: /^[0-9]*$/ }
-                font.pixelSize: 24
-                font.family: page.win.mono
-                horizontalAlignment: TextInput.AlignHCenter
-                placeholderText: "• ".repeat(lenSpin.value).trim()
-            }
-            Label {
-                visible: !repSwitch.checked
-                text: qsTr("Число не должно повторяться")
-                color: page.win.sub
-                font.pixelSize: 12
-            }
-        }
-
         RowLayout {
-            visible: !page.solving
             spacing: 12
             Layout.preferredHeight: 48
             Label { text: qsTr("Лимит попыток"); Layout.fillWidth: true }
@@ -189,7 +124,6 @@ Page {
         }
 
         Label {
-            visible: !page.solving
             text: limitSpin.value === 0 ? qsTr("0 — играть без лимита") : ""
             color: page.win.sub
             font.pixelSize: 12
@@ -211,19 +145,7 @@ Page {
             Layout.topMargin: 8
             onClicked: {
                 errText.text = ""
-                if (page.solving) {
-                    if (secretField.text.length !== lenSpin.value) {
-                        errText.text = qsTr("Введите число из %1 цифр").arg(lenSpin.value)
-                        return
-                    }
-                    bridge.startSolving(
-                        lenSpin.value, repSwitch.checked,
-                        noviceBtn.checked ? GameBridge.Novice
-                                          : middleBtn.checked ? GameBridge.Middle
-                                                              : GameBridge.Master,
-                        secretField.text)
-                } else
-                    bridge.startGame(lenSpin.value, repSwitch.checked, limitSpin.value)
+                bridge.startGame(lenSpin.value, repSwitch.checked, limitSpin.value)
             }
         }
     }

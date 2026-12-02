@@ -1,13 +1,9 @@
 #pragma once
 
-#include <cstdint>
 #include <random>
-#include <string>
-#include <vector>
 
 #include <QtCore/QObject>
 #include <QtCore/QString>
-#include <QtCore/QTimer>
 #include <QtCore/QVariantList>
 #include <QtQmlIntegration/qqmlintegration.h>
 
@@ -15,123 +11,69 @@
 #include "core/presets.hpp"
 
 /// Адаптер bc:: ядра для QML: игровой логики здесь нет, только вызовы ядра.
-/// Guessing: secret() пуст в Setup/Playing, раскрыт в Won и Lost.
-/// Solving: секрет игрока хранится в game_ (в UI не показывается до конца
-/// партии), вердикты ходам ИИ вычисляет приложение — цикл автоматический.
+/// Единственный режим — отгадывание: secret() пуст в Setup/Playing,
+/// раскрыт в Won и Lost.
 class GameBridge : public QObject {
   Q_OBJECT
   QML_ELEMENT
  public:
   enum Phase { Setup, Playing, Won, Lost };
   Q_ENUM(Phase)
-  enum Mode { Guessing, Solving };
+  // Единственный режим; enum сохранён — на него есть QML-ссылки (GameBridge.Mode).
+  enum Mode { Guessing };
   Q_ENUM(Mode)
-  enum Speed { Normal, Fast, Turbo };
-  Q_ENUM(Speed)
-  enum class AiLevel { Novice, Middle, Master };
-  Q_ENUM(AiLevel)
 
   explicit GameBridge(QObject* parent = nullptr);
 
   enum Phase phase() const noexcept { return phase_; }
-  enum Mode mode() const noexcept { return mode_; }
+  enum Mode mode() const noexcept { return Mode::Guessing; }
   int length() const noexcept { return game_.config.length; }
   bool allowRepeat() const noexcept { return game_.config.allowRepeat; }
   int attemptLimit() const noexcept { return attemptLimit_; }
   int attemptsUsed() const noexcept;
   QVariantList history() const;
   QString secret() const;
-  AiLevel aiLevel() const noexcept { return aiLevel_; }
   int presetCount() const noexcept { return bc::presetCount(); }
-  QString currentAiGuess() const { return currentAiGuess_; }
-  bool aiThinking() const noexcept { return aiThinking_; }
-  bool paused() const noexcept { return paused_; }
-  enum Speed speed() const noexcept { return speed_; }
-  int aiAttemptsUsed() const noexcept;
   bool hintUsed() const noexcept { return hintUsed_; }
 
   Q_INVOKABLE void startGame(int len, bool repeat, int limit);
   /// Применить пресет к настройкам (len/repeat/limit) БЕЗ старта партии:
-  /// пресет — быстрый ввод, старт по-прежнему startGame/startSolving.
+  /// пресет — быстрый ввод, старт по-прежнему startGame.
   Q_INVOKABLE void applyPreset(int idx);
   /// Индекс пресета, точно совпадающего с настройками, или -1 (подсветка).
-  /// limit < 0 — лимит не сравнивать (Solving, где его нет).
   Q_INVOKABLE int presetForSettings(int len, bool repeat, int limit) const;
   Q_INVOKABLE void submitGuess(const QString& guess);
-  /// ИИ отгадывает секрет игрока: level — AiLevel (Novice/Middle/Master).
-  /// secret — загаданное число; пусто — сгенерировать (для автотестов).
-  /// Невалидный secret — errorOccurred, режим не стартует.
-  Q_INVOKABLE void startSolving(int len, bool repeat, int level,
-                                const QString& secret = QString());
-  /// Один ход ИИ вне таймера (API автотестов; партия идёт сама).
-  Q_INVOKABLE void aiMove();
-  /// Вердикт на последний ход ИИ. Неверный или противоречащий истории —
-  /// errorOccurred без мутации состояния. Solving-UI не вызывается
-  /// (вердикты считает приложение), API сохранено для автотестов.
-  Q_INVOKABLE void submitVerdict(int bulls, int cows);
-  Q_INVOKABLE void setPaused(bool on);
-  /// Подсказка «цифра на позиции»: одна на партию, только guessing и Playing.
-  /// Повтор — errorOccurred; вне партии/режима — errorOccurred.
+  /// Подсказка «цифра на позиции»: одна на партию, только в Playing.
+  /// Повтор — errorOccurred; вне партии — errorOccurred.
   Q_INVOKABLE void requestHint();
   Q_INVOKABLE void reset();
-  void setSpeed(enum Speed s);
 
  signals:
   void phaseChanged();
-  void modeChanged();
   void lengthChanged();
   void allowRepeatChanged();
   void attemptLimitChanged();
   void historyChanged();
   void errorOccurred(const QString& message);
-  void aiLevelChanged();
-  void currentAiGuessChanged();
-  void aiThinkingChanged();
-  void pausedChanged();
-  void speedChanged();
-  void newAiGuess(const QString& guess);
   void hintUsedChanged();
   /// Позиция 1-based (ядро отдаёт 0-based — конвертируем здесь, QML не думает).
   void hintReady(int position, int digit);
 
  private:
   Q_PROPERTY(Phase phase READ phase NOTIFY phaseChanged)
-  Q_PROPERTY(Mode mode READ mode NOTIFY modeChanged)
+  Q_PROPERTY(Mode mode READ mode CONSTANT)
   Q_PROPERTY(int length READ length NOTIFY lengthChanged)
   Q_PROPERTY(bool allowRepeat READ allowRepeat NOTIFY allowRepeatChanged)
   Q_PROPERTY(int attemptLimit READ attemptLimit NOTIFY attemptLimitChanged)
   Q_PROPERTY(int attemptsUsed READ attemptsUsed NOTIFY historyChanged)
   Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
   Q_PROPERTY(QString secret READ secret NOTIFY phaseChanged)
-  Q_PROPERTY(AiLevel aiLevel READ aiLevel NOTIFY aiLevelChanged)
-  Q_PROPERTY(QString currentAiGuess READ currentAiGuess
-             NOTIFY currentAiGuessChanged)
-  Q_PROPERTY(bool aiThinking READ aiThinking NOTIFY aiThinkingChanged)
-  Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
-  Q_PROPERTY(Speed speed READ speed WRITE setSpeed NOTIFY speedChanged)
-  Q_PROPERTY(int aiAttemptsUsed READ aiAttemptsUsed NOTIFY historyChanged)
   Q_PROPERTY(bool hintUsed READ hintUsed NOTIFY hintUsedChanged)
   Q_PROPERTY(int presetCount READ presetCount CONSTANT)
-
-  int thinkDelayMs() const noexcept;
-  void startThinking();
-  void onThinkTimeout();
 
   bc::GameState game_;  // единственный источник истории попыток
   std::mt19937 rng_;
   enum Phase phase_ = Setup;
-  enum Mode mode_ = Guessing;
   int attemptLimit_ = 0;
-
-  QTimer thinkTimer_;  // singleShot: пауза перед следующим ходом ИИ
-  // Кандидатные множества Solving: candidates_ — полный легальный набор
-  // (неизменен за партию), live_ — индексы согласованных с вердиктами.
-  std::vector<std::string> candidates_;
-  std::vector<std::uint32_t> live_;
-  QString currentAiGuess_;
-  bool aiThinking_ = false;
-  bool paused_ = false;
-  enum Speed speed_ = Normal;
   bool hintUsed_ = false;  // однократность подсказки — здесь, GameState не распушается
-  AiLevel aiLevel_ = AiLevel::Middle;  // по умолчанию — «Средний»
 };
