@@ -9,9 +9,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+option(BC_BUILD_UI "Build the Qt6/QML application (requires Qt6)" ON)
+
 # Игровое ядро: чистый C++17 без зависимостей от Qt.
-# Qt-исполняемый модуль (QML UI) появится в следующем PR и будет
-# линковаться с bc_core, получив его include-пути транзитивно.
 add_library(bc_core STATIC
   src/core/rules.cpp
   src/core/score.cpp
@@ -22,3 +22,9 @@ target_include_directories(bc_core
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)
 
 target_compile_features(bc_core PUBLIC cxx_std_17)
+
+if(BC_BUILD_UI)
+  find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2 Gui Qml)
+  qt_standard_project_setup(REQUIRES 6.5)
+  add_subdirectory(app)
+endif()
