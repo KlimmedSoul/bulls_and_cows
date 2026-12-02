@@ -9,26 +9,27 @@
 #include <QtQmlIntegration/qqmlintegration.h>
 
 #include "core/game.hpp"
+#include "core/match.hpp"
 #include "core/presets.hpp"
 #include "core/stats.hpp"
 
 /// Адаптер bc:: ядра для QML: игровой логики здесь нет, только вызовы ядра.
-/// Единственный режим — отгадывание: secret() пуст в Setup/Playing,
-/// раскрыт в Won и Lost.
+/// secret() пуст, пока раунд/партия в игре, раскрыт в Won и Lost —
+/// инвариант и для одиночной партии, и для хот-сит раунда.
 class GameBridge : public QObject {
   Q_OBJECT
   QML_ELEMENT
  public:
-  enum Phase { Setup, Playing, Won, Lost };
+  // MakerSecret/Veil — фазы хот-сита: ввод секрета с маской и передача устройства.
+  enum Phase { Setup, Playing, Won, Lost, MakerSecret, Veil };
   Q_ENUM(Phase)
-  // Единственный режим; enum сохранён — на него есть QML-ссылки (GameBridge.Mode).
-  enum Mode { Guessing };
+  enum Mode { Guessing, Hotseat };
   Q_ENUM(Mode)
 
   explicit GameBridge(QObject* parent = nullptr);
 
   enum Phase phase() const noexcept { return phase_; }
-  enum Mode mode() const noexcept { return Mode::Guessing; }
+  enum Mode mode() const noexcept { return mode_; }
   int length() const noexcept { return game_.config.length; }
   bool allowRepeat() const noexcept { return game_.config.allowRepeat; }
   int attemptLimit() const noexcept { return attemptLimit_; }
@@ -37,6 +38,16 @@ class GameBridge : public QObject {
   QString secret() const;
   int presetCount() const noexcept { return bc::presetCount(); }
   bool hintUsed() const noexcept { return hintUsed_; }
+  /// Хот-сит: номер текущего раунда (1-based).
+  int hotseatRound() const noexcept { return match_.round + 1; }
+  /// Хот-сит: 0/1 — кто загадывает текущий раунд.
+  int hotseatMaker() const noexcept { return bc::turnIndex(match_.maker); }
+  /// Хот-сит: счёт побед [игрок1, игрок2].
+  QVariantList hotseatScore() const;
+  /// Хот-сит: матч (оба раунда) сыгран.
+  bool matchOver() const noexcept { return bc::matchFinished(match_); }
+  /// Хот-сит: текст итога завершённого раунда/матча для оверлея.
+  QString roundResultText() const { return roundText_; }
   /// Сохранение битое/подделанное: цифры в UI не показываем, лечит только clearStats.
   bool tampered() const noexcept { return tampered_; }
   QVariantMap statsSummary() const;
@@ -46,6 +57,20 @@ class GameBridge : public QObject {
   QVariantList recordsList() const;
 
   Q_INVOKABLE void startGame(int len, bool repeat, int limit);
+  /// Хот-сит: старт матча из Setup (cfg одинакова для обоих раундов).
+  /// Фиксировано bc::kMatchRounds раунда, роли меняются; фаза MakerSecret.
+  Q_INVOKABLE void startMatch(int len, bool repeat, int limit);
+  /// Хот-сит, фаза MakerSecret: секрет загадывающего игрока под cfg.
+  /// Валидация как у попытки; далее фаза Veil (передача устройства).
+  Q_INVOKABLE void submitSecret(const QString& secret);
+  /// Хот-сит, фаза Veil: второй игрок взял устройство, начинается отгадывание.
+  Q_INVOKABLE void beginGuessing();
+  /// Хот-сит, фаза Playing: попытка + ВЕРДИКТ РУКОЙ (судит второй игрок):
+  /// быки/коровы задаёт загадавший, приложение их не пересчитывает.
+  /// bulls == длина — раунд выигран отгадывающим; лимит попыток — проигрыш.
+  Q_INVOKABLE void submitVerdict(const QString& guess, int bulls, int cows);
+  /// Хот-сит: следующий раунд после конца раунда (roles меняются).
+  Q_INVOKABLE void nextRound();
   /// Применить пресет к настройкам (len/repeat/limit) БЕЗ старта партии:
   /// пресет — быстрый ввод, старт по-прежнему startGame.
   Q_INVOKABLE void applyPreset(int idx);
@@ -71,10 +96,16 @@ class GameBridge : public QObject {
   void hintReady(int position, int digit);
   void tamperedChanged();
   void statsChanged();
+  void modeChanged();
+  /// Хот-сит: данные матча (раунд, роли, счёт) изменились.
+  void hotseatChanged();
+  /// Хот-сит: раунд завершён. winner — 0/1, -1 промежуточный случай/ничья;
+  /// text — готовая строка для оверлея (счёт и причина).
+  void roundEnded(int winner, const QString& text);
 
  private:
   Q_PROPERTY(Phase phase READ phase NOTIFY phaseChanged)
-  Q_PROPERTY(Mode mode READ mode CONSTANT)
+  Q_PROPERTY(Mode mode READ mode NOTIFY modeChanged)
   Q_PROPERTY(int length READ length NOTIFY lengthChanged)
   Q_PROPERTY(bool allowRepeat READ allowRepeat NOTIFY allowRepeatChanged)
   Q_PROPERTY(int attemptLimit READ attemptLimit NOTIFY attemptLimitChanged)
@@ -87,15 +118,28 @@ class GameBridge : public QObject {
   Q_PROPERTY(QVariantMap statsSummary READ statsSummary NOTIFY statsChanged)
   Q_PROPERTY(QVariantList historyList READ historyList NOTIFY statsChanged)
   Q_PROPERTY(QVariantList recordsList READ recordsList NOTIFY statsChanged)
+  Q_PROPERTY(int hotseatRound READ hotseatRound NOTIFY hotseatChanged)
+  Q_PROPERTY(int hotseatMaker READ hotseatMaker NOTIFY hotseatChanged)
+  Q_PROPERTY(QVariantList hotseatScore READ hotseatScore NOTIFY hotseatChanged)
+  Q_PROPERTY(bool matchOver READ matchOver NOTIFY hotseatChanged)
+  Q_PROPERTY(QString roundResultText READ roundResultText NOTIFY hotseatChanged)
 
   static constexpr qsizetype kHistoryCap = 50;  // потолок списка в UI
 
   /// Финал партии: запись в кэш и на диск. В tampered состоянии файл не трогаем.
   void recordFinishedGame(bool won);
+  /// Проверка строки цифр под текущую cfg: длина/только цифры/повторы.
+  /// Пустая строка — ввод корректен (общая валидация попытки и секрета).
+  QString sequenceError(const QString& seq) const;
+  /// Хот-сит: завершение раунда — finishRound в ядре, текст и сигналы.
+  void finishHotseatRound(bool guessed);
 
   bc::GameState game_;  // единственный источник истории попыток
+  bc::MatchState match_;  // данные матча — POD, живёт в мосте
   std::mt19937 rng_;
   enum Phase phase_ = Setup;
+  enum Mode mode_ = Guessing;
+  QString roundText_;  // итог раунда/матча для оверлея
   int attemptLimit_ = 0;
   bool hintUsed_ = false;  // однократность подсказки — здесь, GameState не распушается
   bc::Stats stats_;        // кэш хранилища: чтение раз на запуск, запись на финал
