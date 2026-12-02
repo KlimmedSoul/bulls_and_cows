@@ -6,6 +6,8 @@ import QtQuick.Layouts
 Page {
     id: page
     objectName: "SetupPage"
+    // Хот-сит пушит эту же страницу с флагом: настройки общие для раундов.
+    property bool hotseat: false
     // Кэш окна — см. комментарий в GamePage.qml (не пересчитывать на null при pop).
     property var win: null
     onWindowChanged: if (page.window) win = page.window
@@ -19,7 +21,7 @@ Page {
         spacing: 12
 
         Label {
-            text: qsTr("Режим: я отгадываю")
+            text: page.hotseat ? qsTr("Режим: два игрока") : qsTr("Режим: я отгадываю")
             color: page.win.sub
             font.pixelSize: 12
             Layout.leftMargin: 4
@@ -147,7 +149,10 @@ Page {
             Layout.topMargin: 8
             onClicked: {
                 errText.text = ""
-                bridge.startGame(lenSpin.value, repSwitch.checked, limitSpin.value)
+                if (page.hotseat)
+                    bridge.startMatch(lenSpin.value, repSwitch.checked, limitSpin.value)
+                else
+                    bridge.startGame(lenSpin.value, repSwitch.checked, limitSpin.value)
             }
         }
     }

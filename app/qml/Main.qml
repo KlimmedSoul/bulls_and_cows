@@ -93,6 +93,12 @@ ApplicationWindow {
                 const cur = stack.currentItem
                 if (!cur || cur.objectName !== "GamePage")
                     stack.push("GamePage.qml")
+            } else if (bridge.phase === GameBridge.MakerSecret) {
+                // хот-сит: «загадай число» идёт вместо текущей страницы,
+                // стек матча не разрастается (Setup/GamePage сменяются)
+                stack.replace("HotseatSecretPage.qml")
+            } else if (bridge.phase === GameBridge.Veil) {
+                stack.replace("VeilPage.qml")
             } else if (bridge.phase === GameBridge.Setup && stack.depth > 1) {
                 stack.pop(null)
             }
