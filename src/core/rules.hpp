@@ -16,11 +16,11 @@ struct GameConfig {
 /// \brief Проверяет корректность конфигурации без выбрасывания исключения.
 /// \param cfg Проверяемая конфигурация.
 /// \return true, если конфигурация допустима.
-bool isValid(const GameConfig& cfg) noexcept;
+bool isValidGameConfig(const GameConfig& cfg) noexcept;
 
 /// \brief Валидирует конфигурацию.
 /// \param cfg Проверяемая конфигурация.
-/// \throws std::invalid_argument, если length вне диапазона [2, 10].
-void validate(const GameConfig& cfg);
+/// \throws std::invalid_argument, если length вне допустимого диапазона.
+void validateGameConfig(const GameConfig& cfg);
 
 }  // namespace bc

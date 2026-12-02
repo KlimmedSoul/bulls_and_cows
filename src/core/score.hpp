@@ -1,5 +1,8 @@
 #pragma once
 
+/// \file
+/// Оценка одной попытки: результат Score и алгоритм сравнения с секретом.
+
 #include <string>
 
 #include "core/rules.hpp"

@@ -30,7 +30,7 @@ void checkDigitString(const std::string& value, int expectedLength,
 
 Score evaluate(const std::string& secret, const std::string& guess,
                const GameConfig& cfg) {
-  validate(cfg);
+  validateGameConfig(cfg);
   checkDigitString(guess, cfg.length, "guess");
   checkDigitString(secret, cfg.length, "secret");
 
