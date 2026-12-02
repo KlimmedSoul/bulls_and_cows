@@ -9,7 +9,8 @@
 #include "core/game.hpp"
 
 /// Адаптер bc:: ядра для QML: игровой логики здесь нет, только вызовы ядра.
-/// Секрет наружу не отдаётся до Won (secret() пуст в Setup/Playing/Lost).
+/// Секрет наружу не отдаётся до конца партии: secret() пуст в Setup/Playing,
+/// раскрыт в Won и Lost.
 class GameBridge : public QObject {
   Q_OBJECT
  public:
@@ -23,7 +24,7 @@ class GameBridge : public QObject {
   bool allowRepeat() const noexcept { return game_.config.allowRepeat; }
   int attemptLimit() const noexcept { return attemptLimit_; }
   int attemptsUsed() const noexcept;
-  const QVariantList& history() const noexcept { return history_; }
+  QVariantList history() const;
   QString secret() const;
 
   Q_INVOKABLE void startGame(int len, bool repeat, int limit);
@@ -47,9 +48,8 @@ class GameBridge : public QObject {
   Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
   Q_PROPERTY(QString secret READ secret NOTIFY phaseChanged)
 
-  bc::GameState game_;
+  bc::GameState game_;  // единственный источник истории попыток
   std::mt19937 rng_;
-  QVariantList history_;
   enum Phase phase_ = Setup;
   int attemptLimit_ = 0;
 };

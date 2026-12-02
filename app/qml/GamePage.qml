@@ -7,9 +7,8 @@ Page {
     id: game
     readonly property var win: Window.window
     readonly property int attemptW: bridge.length * 18 + 10
-    readonly property var lastRow: bridge.history.length > 0
-                                   ? bridge.history[bridge.history.length - 1]
-                                   : null
+    // последняя строка — из уже синхронизированной модели, без чтения bridge.history
+    readonly property var lastRow: rows.count > 0 ? rows.get(rows.count - 1) : null
 
     ListModel { id: rows }
 
@@ -237,6 +236,7 @@ Page {
             }
             RowLayout {
                 spacing: 8
+                visible: bridge.secret !== ""
                 Label { text: qsTr("Секрет был:"); color: game.win.sub; font.pixelSize: 12 }
                 Label {
                     text: bridge.secret.split("").join(" ")
