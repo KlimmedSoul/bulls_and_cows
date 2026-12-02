@@ -13,7 +13,7 @@ namespace bc {
 
 /// Верхняя масса перебора для режима «игрок загадывает»: партии длиннее/с
 /// большим пространством ИИ не ведёт (UI показывает ошибку).
-inline constexpr std::size_t kMaxSecrets = 2'000'000;
+inline constexpr std::size_t kMaxSecrets = 4'000'000;
 
 /// Число допустимых секретов конфигурации.
 /// \throws std::invalid_argument при некорректной cfg.
