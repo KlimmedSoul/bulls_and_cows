@@ -20,6 +20,10 @@ Page {
     readonly property int attemptFont: bridge.length <= 6 ? 20 : 15
     // последняя строка — из уже синхронизированной модели, без чтения bridge.history
     readonly property var lastRow: rows.count > 0 ? rows.get(rows.count - 1) : null
+    // итог партии: немодалная плашка поверх верха истории (история остаётся видна)
+    readonly property bool ended: bridge.phase === GameBridge.Won
+                                  || bridge.phase === GameBridge.Lost
+    property bool bannerCollapsed: false
 
     ListModel { id: rows }
 
@@ -61,8 +65,7 @@ Page {
         function onPhaseChanged() {
             if (bridge.phase === GameBridge.Playing)
                 hintText.text = ""
-            else if (bridge.phase === GameBridge.Won || bridge.phase === GameBridge.Lost)
-                endDialog.open()
+            game.bannerCollapsed = false
         }
     }
 
@@ -192,6 +195,7 @@ Page {
         }
 
         ColumnLayout {
+            id: historyCol
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.rowSpan: 2
@@ -255,16 +259,31 @@ Page {
         }
     }
 
-    Dialog {
-        id: endDialog
-        parent: Overlay.overlay
-        modal: true
-        closePolicy: Popup.NoAutoClose
-        x: (parent.width - width) / 2
-        y: (parent.height - height) / 2
+    // Итог партии — немодалная плашка поверх ВЕРХНЕЙ части колонки истории:
+    // последние строки (у ListView позиция прибита к концу) остаются открыты.
+    // ✕ сворачивает её в чип-строку, клик по чипу разворачивает обратно.
+    Rectangle {
+        id: endBanner
+        anchors.top: historyCol.top
+        anchors.topMargin: 8
+        anchors.horizontalCenter: historyCol.horizontalCenter
+        width: historyCol.width
+        height: Math.min(150, bannerCol.implicitHeight + 24)
+        radius: 12
+        color: game.win.card
+        border.width: 1
+        border.color: game.win.line
+        opacity: game.ended && !game.bannerCollapsed ? 0.96 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 150 } }
 
-        contentItem: ColumnLayout {
-            spacing: 12
+        ColumnLayout {
+            id: bannerCol
+            anchors.fill: parent
+            anchors.margins: 12
+            anchors.rightMargin: 40
+            spacing: 8
+
             Label {
                 text: bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение")
                 color: bridge.phase === GameBridge.Won ? game.win.success : game.win.error
@@ -281,36 +300,66 @@ Page {
             }
             RowLayout {
                 spacing: 8
-                visible: bridge.secret !== ""
-                Label { text: qsTr("Секрет был:"); color: game.win.sub; font.pixelSize: 12 }
-                Label {
-                    text: bridge.secret.split("").join(" ")
-                    font.family: game.win.mono
-                    font.pixelSize: 18
-                }
-            }
-            RowLayout {
-                spacing: 8
                 Layout.topMargin: 4
                 Button {
+                    id: endAgainBtn
                     text: qsTr("Ещё партию")
                     highlighted: true
                     Layout.fillWidth: true
-                    onClicked: {
-                        endDialog.close()
-                        bridge.startGame(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
-                    }
+                    onClicked: bridge.startGame(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
                 }
                 Button {
+                    id: endMenuBtn
                     text: qsTr("В меню")
                     flat: true
                     Layout.fillWidth: true
-                    onClicked: {
-                        endDialog.close()
-                        bridge.reset()
-                    }
+                    onClicked: bridge.reset()
                 }
             }
+        }
+
+        Button {
+            id: endBannerClose
+            anchors.top: parent.top
+            anchors.topMargin: 4
+            anchors.right: parent.right
+            anchors.rightMargin: 4
+            flat: true
+            text: "✕"
+            onClicked: game.bannerCollapsed = true
+        }
+    }
+
+    Rectangle {
+        id: endChip
+        anchors.top: historyCol.top
+        anchors.topMargin: 8
+        anchors.horizontalCenter: historyCol.horizontalCenter
+        width: chipRow.implicitWidth + 24
+        height: 32
+        radius: 8
+        color: game.win.card
+        border.width: 1
+        border.color: game.win.line
+        opacity: game.ended && game.bannerCollapsed ? 0.96 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+
+        RowLayout {
+            id: chipRow
+            anchors.centerIn: parent
+            spacing: 6
+            Label {
+                text: qsTr("Итог: %1 · показать")
+                       .arg(bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение"))
+                font.pixelSize: 12
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: game.bannerCollapsed = false
         }
     }
 }
