@@ -17,6 +17,7 @@ add_library(bc_core STATIC
   src/core/score.cpp
   src/core/secret.cpp
   src/core/game.cpp
+  src/core/match.cpp
   src/core/presets.cpp
   src/core/hint.cpp
   src/core/stats.cpp)
