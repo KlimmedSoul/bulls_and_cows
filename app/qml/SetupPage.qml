@@ -180,7 +180,7 @@ Page {
                 Layout.preferredWidth: 150
                 from: 5
                 to: 10
-                value: 5
+                value: 7
                 contentItem: Text {
                     text: aiLimitSpin.displayText
                     font: aiLimitSpin.font
