@@ -18,8 +18,7 @@ Score attempt(GameState& game, const std::string& guess) {
   if (isFinished(game)) {
     throw std::logic_error("bc::attempt: the game is already finished");
   }
-  // evaluate бросает std::invalid_argument при некорректном guess —
-  // история при этом не меняется.
+  // Исключение из evaluate до push_back — history не меняется.
   Score score = evaluate(game.secret, guess, game.config);
   game.history.push_back(Feedback{guess, score});
   return score;

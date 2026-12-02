@@ -9,8 +9,7 @@ namespace bc {
 
 namespace {
 
-/// Проверяет, что строка — это цифровая последовательность заданной длины,
-/// и бросает std::invalid_argument с понятным сообщением иначе.
+// Цифровая строка заданной длины, иначе std::invalid_argument.
 void checkDigitString(const std::string& value, int expectedLength,
                       const char* name) {
   if (static_cast<int>(value.size()) != expectedLength) {
@@ -35,7 +34,7 @@ Score evaluate(const std::string& secret, const std::string& guess,
   checkDigitString(secret, cfg.length, "secret");
 
   Score score;
-  // Вхождения цифр на не-быковых позициях: отдельно для секрета и попытки.
+  // Остаточные вхождения цифр на не-быковых позициях.
   std::array<int, 10> secretDigits{};
   std::array<int, 10> guessDigits{};
 
@@ -48,8 +47,7 @@ Score evaluate(const std::string& secret, const std::string& guess,
     }
   }
 
-  // Корова — цифра есть с обеих сторон, но не на своём месте; при повторах
-  // вклад цифры равен минимуму её остаточных вхождений.
+  // Корова цифры = минимум её остаточных вхождений с обеих сторон.
   for (int digit = 0; digit < 10; ++digit) {
     score.cows += std::min(secretDigits[digit], guessDigits[digit]);
   }

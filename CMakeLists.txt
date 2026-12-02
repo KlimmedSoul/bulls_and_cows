@@ -5,16 +5,13 @@ project(BullsAndCows
         DESCRIPTION "Bulls and Cows game (C++17 core)"
         LANGUAGES CXX)
 
-# Единые требования к стандарту для всех целей проекта.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# --- Игровое ядро: чистый C++17 без зависимостей от Qt. -------------------
-# Следующий PR добавит Qt-исполняемый модуль (QML UI), например:
-#   find_package(Qt6 REQUIRED COMPONENTS Base Quick)
-#   add_subdirectory(app)
-# который будет линковаться с bc_core и получит его include-пути транзитивно.
+# Игровое ядро: чистый C++17 без зависимостей от Qt.
+# Qt-исполняемый модуль (QML UI) появится в следующем PR и будет
+# линковаться с bc_core, получив его include-пути транзитивно.
 add_library(bc_core STATIC
   src/core/rules.cpp
   src/core/score.cpp
