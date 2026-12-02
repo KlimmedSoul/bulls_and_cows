@@ -21,13 +21,11 @@ ApplicationWindow {
         Button {
             text: qsTr("Я отгадываю")
             Layout.alignment: Qt.AlignHCenter
-            onClicked: console.log("mode: guess")
         }
 
         Button {
             text: qsTr("Я загадываю")
             Layout.alignment: Qt.AlignHCenter
-            onClicked: console.log("mode: think")
         }
     }
 }
