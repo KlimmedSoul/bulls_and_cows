@@ -7,6 +7,7 @@
 
 #include <QtCore/QObject>
 #include <QtCore/QString>
+#include <QtCore/QStringList>
 #include <QtCore/QTimer>
 #include <QtCore/QVariantList>
 #include <QtQmlIntegration/qqmlintegration.h>
@@ -38,6 +39,9 @@ class GameBridge : public QObject {
   int length() const noexcept { return game_.config.length; }
   bool allowRepeat() const noexcept { return game_.config.allowRepeat; }
   int attemptLimit() const noexcept { return attemptLimit_; }
+  int aiAttemptLimit() const noexcept { return aiAttemptLimit_; }
+  /// Solving-Lost по лимиту ходов ИИ (иначе Lost — противоречие вердиктов).
+  bool aiLostByLimit() const noexcept { return aiLostByLimit_; }
   int attemptsUsed() const noexcept;
   QVariantList history() const;
   QString secret() const;
@@ -61,8 +65,11 @@ class GameBridge : public QObject {
   /// ИИ отгадывает секрет игрока: level — AiLevel (Novice/Middle/Master).
   /// secret — загаданное число; пусто — сгенерировать (для автотестов).
   /// Невалидный secret — errorOccurred, режим не стартует.
+  /// aiLimit — максимум ходов ИИ: 0 — без лимита (обратная совместимость
+  /// автотестов), иначе не меньше 5; нарушение — errorOccurred, старт нет.
   Q_INVOKABLE void startSolving(int len, bool repeat, int level,
-                                const QString& secret = QString());
+                                const QString& secret = QString(),
+                                int aiLimit = 0);
   /// Один ход ИИ вне таймера (API автотестов; партия идёт сама).
   Q_INVOKABLE void aiMove();
   /// Вердикт на последний ход ИИ. Неверный или противоречащий истории —
@@ -82,6 +89,7 @@ class GameBridge : public QObject {
   void lengthChanged();
   void allowRepeatChanged();
   void attemptLimitChanged();
+  void aiAttemptLimitChanged();
   void historyChanged();
   void errorOccurred(const QString& message);
   void aiLevelChanged();
@@ -93,6 +101,8 @@ class GameBridge : public QObject {
   void hintUsedChanged();
   /// Позиция 1-based (ядро отдаёт 0-based — конвертируем здесь, QML не думает).
   void hintReady(int position, int digit);
+  /// Одна фраза ленты «Ход мыслей» (Solving): цепочка перед каждым ходом ИИ.
+  void thoughtReady(const QString& text);
 
  private:
   Q_PROPERTY(Phase phase READ phase NOTIFY phaseChanged)
@@ -100,6 +110,9 @@ class GameBridge : public QObject {
   Q_PROPERTY(int length READ length NOTIFY lengthChanged)
   Q_PROPERTY(bool allowRepeat READ allowRepeat NOTIFY allowRepeatChanged)
   Q_PROPERTY(int attemptLimit READ attemptLimit NOTIFY attemptLimitChanged)
+  Q_PROPERTY(int aiAttemptLimit READ aiAttemptLimit NOTIFY
+             aiAttemptLimitChanged)
+  Q_PROPERTY(bool aiLostByLimit READ aiLostByLimit NOTIFY phaseChanged)
   Q_PROPERTY(int attemptsUsed READ attemptsUsed NOTIFY historyChanged)
   Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
   Q_PROPERTY(QString secret READ secret NOTIFY phaseChanged)
@@ -116,18 +129,35 @@ class GameBridge : public QObject {
   int thinkDelayMs() const noexcept;
   void startThinking();
   void onThinkTimeout();
+  /// Фраза из пула через rng_, без повтора дважды подряд (лента «Ход мыслей»).
+  QString pickThought(const QStringList& pool);
+  void emitFlavorThought();
+  void emitFactualThought();
+  /// Выбор хода по бланчер-политике уровня (промах — random-consistent, ∈ live).
+  /// \throws std::invalid_argument — из bc::pickExpectedSplit.
+  std::string chooseMove();
+  /// Показать pick, сыграть его, вынести вердикт; планирует следующий тик.
+  void playMove(const std::string& pick);
 
   bc::GameState game_;  // единственный источник истории попыток
   std::mt19937 rng_;
   enum Phase phase_ = Setup;
   enum Mode mode_ = Guessing;
   int attemptLimit_ = 0;
+  int aiAttemptLimit_ = 0;    // Solving: 0 — без лимита
+  bool aiLostByLimit_ = false;
 
   QTimer thinkTimer_;  // singleShot: пауза перед следующим ходом ИИ
   // Кандидатные множества Solving: candidates_ — полный легальный набор
   // (неизменен за партию), live_ — индексы согласованных с вердиктами.
   std::vector<std::string> candidates_;
   std::vector<std::uint32_t> live_;
+  // Автоцикл хода: тики 0→1→2→3 (вкусовая → фактическая → вывод → показ
+  // хода); вывод содержит pick, сыгранным показываемым тиком позже.
+  int thinkStage_ = 0;
+  std::string pendingPick_;
+  std::size_t liveBeforeLast_ = 0;  // |live| до фильтра последнего вердикта
+  QString lastThought_;             // против повтора фразы дважды подряд
   QString currentAiGuess_;
   bool aiThinking_ = false;
   bool paused_ = false;

@@ -33,8 +33,8 @@ std::vector<std::string> allSecrets(const GameConfig& cfg);
 void filterConsistent(const std::vector<std::string>& space,
                       std::vector<std::uint32_t>& live, const Feedback& fb);
 
-/// Случайный согласованный кандидат (ИИ «Новичок»); пустая строка, если
-/// кандидатов нет.
+/// Случайный согласованный кандидат (промах ИИ по бланчер-политике моста);
+/// пустая строка, если кандидатов нет.
 std::string pickRandomConsistent(const std::vector<std::string>& space,
                                  const std::vector<std::uint32_t>& live,
                                  std::mt19937& rng);
@@ -54,13 +54,11 @@ struct AiBudget {
 /// берётся лучший по budget.topK. Возврат всегда ∈ live — названный ход не
 /// может противоречить уже известным вердиктам. Детерминирована от rng
 /// (воспроизводимость при fixed seed). Кандидатов ≤ 2 — возвращается любой.
-/// Аргумент play игнорируется: сыгранные ходы исключены из live самим
-/// filterConsistent; сигнатура сохранена для совместимости с callers.
+/// Сыгранные ходы исключены из live самим filterConsistent — отдельный
+/// список игры не нужен.
 /// \throws std::invalid_argument при некорректных данных строк.
 std::string pickExpectedSplit(const std::vector<std::string>& space,
                               const std::vector<std::uint32_t>& live,
-                              const AiBudget& budget,
-                              const std::vector<std::string>& play,
-                              std::mt19937& rng);
+                              const AiBudget& budget, std::mt19937& rng);
 
 }  // namespace bc

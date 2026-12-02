@@ -255,9 +255,7 @@ std::string pickRandomConsistent(const std::vector<std::string>& space,
 
 std::string pickExpectedSplit(const std::vector<std::string>& space,
                               const std::vector<std::uint32_t>& live,
-                              const AiBudget& budget,
-                              const std::vector<std::string>& /*play*/,
-                              std::mt19937& rng) {
+                              const AiBudget& budget, std::mt19937& rng) {
   if (live.empty()) {
     return {};
   }
@@ -295,7 +293,7 @@ std::string pickExpectedSplit(const std::vector<std::string>& space,
   // засоряется невозможным ходом). Пробные строки из всего space для оценки
   // информации легальны, но победителем стать не могут, а на отборе живых
   // сказываться не должны — в пул их не берём. Сыгранные ходы уже исключены
-  // из live в filterConsistent, аргумент play не участвует.
+  // из live в filterConsistent.
   thread_local std::vector<std::size_t> candSample;
   sampleIndices(codes.size(), pool, rng, candSample);
 

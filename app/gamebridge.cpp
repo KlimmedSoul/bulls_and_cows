@@ -14,16 +14,50 @@
 #include "core/secret.hpp"
 
 namespace {
-// Пауза между ходами автоцикла Solving; Fast/Turbo — без паузы.
+// Пауза между тиками автоцикла Solving; Fast/Turbo — без паузы.
 constexpr int kThinkNormalMs = 450;
 constexpr int kThinkFastMs = 0;
-// Иерархия силы «Средний» < «Мастер» — бюджетами оценки (см. bc::AiBudget):
-// кап пула 300/1500; кап пар ограничивает время хода (по замерам: «Мастер»
+// Иерархия силы уровней — бюджетами оценки (см. bc::AiBudget) и вероятностью
+// промаха: промах — ход вслепую из live (bc::pickRandomConsistent), «потратил
+// ход впустую», но остаётся согласованным (ИИ тупит, не говорит невозможное).
+// «Новичок» — тот же greedy-критерий, что у остальных, но с калекой-бюджетом
+// (почти никогда не находит лучший ход — «логика начинающего») и промахами
+// в половине ходов. Кап пар ограничивает время хода (по замерам: «Мастер»
 // 26M пар ≈ 250 мс ≤ 500 мс на core 0); «Средний» дополнительно берёт ход
 // из двух лучших, а не строго лучший, и на огромных live получает меньший
-// пул (5M пар) — конструктивно более простой игрок.
+// пул (5M пар). p — стартовые значения, калибровка под окно 10/50/90 —
+// за ревьюером.
+constexpr double kBlunderNovice = 0.5;
+constexpr double kBlunderMiddle = 0.25;
+constexpr double kBlunderMaster = 0.10;
+constexpr bc::AiBudget kBudgetNovice{50, 1'000'000, 1};
 constexpr bc::AiBudget kBudgetMiddle{300, 5'000'000, 2};
 constexpr bc::AiBudget kBudgetMaster{1500, 26'000'000, 1};
+
+// Пулы ленты «Ход мыслей» (Solving): вкусовые фразы и шаблоны вывода;
+// перевод — tr с контекстом GameBridge, выбор — rng_ моста. НИКАКИХ фраз
+// о секрете или промахах ИИ (лента не должна выдавать бланчеры).
+QStringList flavorThoughts() {
+  static const QStringList pool = {
+      GameBridge::tr("Хм, что же ты загадал…"),
+      GameBridge::tr("Так, от этого можно оттолкнуться"),
+      GameBridge::tr("Интересный поворот…"),
+      GameBridge::tr("Кажется, я близок"),
+      GameBridge::tr("Немного логики — и ты раскрыт"),
+      GameBridge::tr("Проверю одну гипотезу"),
+  };
+  return pool;
+}
+
+// Шаблоны вывода (%1 — число следующего хода ИИ, не секрет).
+QStringList conclusionThoughts() {
+  static const QStringList pool = {
+      GameBridge::tr("Значит, пробую: %1"),
+      GameBridge::tr("Мой вывод — это %1"),
+      GameBridge::tr("Похоже, ты загадал %1"),
+  };
+  return pool;
+}
 }  // namespace
 
 GameBridge::GameBridge(QObject* parent)
@@ -180,7 +214,7 @@ void GameBridge::submitGuess(const QString& guess) {
 }
 
 void GameBridge::startSolving(int len, bool repeat, int level,
-                              const QString& secret) {
+                              const QString& secret, int aiLimit) {
   const bc::GameConfig cfg{len, repeat};
   if (!bc::isValidGameConfig(cfg)) {
     emit errorOccurred(tr("Длина числа — от 2 до 10"));
@@ -189,6 +223,10 @@ void GameBridge::startSolving(int len, bool repeat, int level,
   if (level < static_cast<int>(AiLevel::Novice) ||
       level > static_cast<int>(AiLevel::Master)) {
     emit errorOccurred(tr("Неизвестный уровень ИИ"));
+    return;
+  }
+  if (aiLimit != 0 && aiLimit < 5) {
+    emit errorOccurred(tr("Лимит ходов ИИ не меньше 5"));
     return;
   }
 
@@ -227,6 +265,15 @@ void GameBridge::startSolving(int len, bool repeat, int level,
   for (std::size_t i = 0; i < live_.size(); ++i) {
     live_[i] = static_cast<std::uint32_t>(i);
   }
+  if (aiAttemptLimit_ != aiLimit) {
+    aiAttemptLimit_ = aiLimit;
+    emit aiAttemptLimitChanged();
+  }
+  aiLostByLimit_ = false;
+  thinkStage_ = 0;
+  pendingPick_.clear();
+  liveBeforeLast_ = 0;
+  lastThought_.clear();
 
   if (mode_ != Solving) {
     mode_ = Solving;
@@ -269,8 +316,25 @@ void GameBridge::aiMove() {
   if (phase_ != Playing || mode_ != Solving || paused_) {
     return;
   }
+  // Один ход вне таймера (API автотестов): та же цепочка «Хода мыслей»,
+  // но все фразы идут сразу перед показом хода.
   thinkTimer_.stop();
-  onThinkTimeout();
+  thinkStage_ = 0;
+  emitFlavorThought();
+  emitFactualThought();
+  std::string pick;
+  try {
+    pick = chooseMove();
+  } catch (const std::invalid_argument& e) {
+    emit errorOccurred(QString::fromUtf8(e.what()));
+    return;
+  }
+  const QString conclusion =
+      pickThought(conclusionThoughts()).arg(QString::fromStdString(pick));
+  if (!conclusion.isEmpty()) {
+    emit thoughtReady(conclusion);
+  }
+  playMove(pick);
 }
 
 void GameBridge::submitVerdict(int bulls, int cows) {
@@ -298,6 +362,7 @@ void GameBridge::submitVerdict(int bulls, int cows) {
 
   const bc::Feedback fb{currentAiGuess_.toStdString(), bc::Score{bulls, cows}};
   try {
+    liveBeforeLast_ = live_.size();
     bc::filterConsistent(candidates_, live_, fb);
   } catch (const std::invalid_argument& e) {
     emit errorOccurred(QString::fromUtf8(e.what()));
@@ -371,42 +436,87 @@ void GameBridge::startThinking() {
   }
 }
 
-void GameBridge::onThinkTimeout() {
-  // Один ход ИИ: выбор из согласованного набора, вердикт считает приложение;
-  // партия ещё не окончена — автоцикл сам запланирует следующий ход.
-  std::string pick;
-  try {
-    switch (aiLevel_) {
-      case AiLevel::Novice:
-        pick = bc::pickRandomConsistent(candidates_, live_, rng_);
-        break;
-      case AiLevel::Middle:
-      case AiLevel::Master: {
-        // Ход берётся только из live (сыгранные уже исключены из live в
-        // filterConsistent), вектор play ядру не нужен.
-        pick = bc::pickExpectedSplit(
-            candidates_, live_,
-            aiLevel_ == AiLevel::Middle ? kBudgetMiddle : kBudgetMaster, {},
-            rng_);
-        break;
-      }
-    }
-  } catch (const std::invalid_argument& e) {
-    emit errorOccurred(QString::fromUtf8(e.what()));
+QString GameBridge::pickThought(const QStringList& pool) {
+  if (pool.isEmpty()) {
+    return {};
+  }
+  std::uniform_int_distribution<int> dist(0, pool.size() - 1);
+  QString text = pool[dist(rng_)];
+  // одна и та же фраза дважды подряд — брак ленты: перерисовываем.
+  while (pool.size() > 1 && text == lastThought_) {
+    text = pool[dist(rng_)];
+  }
+  lastThought_ = text;
+  return text;
+}
+
+void GameBridge::emitFlavorThought() {
+  const QString text = pickThought(flavorThoughts());
+  if (!text.isEmpty()) {
+    emit thoughtReady(text);
+  }
+}
+
+void GameBridge::emitFactualThought() {
+  // Честная статистика live_ до/после последнего фильтра; секрета нет.
+  QStringList pool;
+  pool << tr("Отсекаю: осталось %1 вариантов").arg(live_.size());
+  if (!game_.history.empty()) {
+    pool << tr("Этот ход убирает до %1 кандидатов")
+                .arg(liveBeforeLast_ - live_.size());
+    const bc::Feedback& last = game_.history.back();
+    pool << tr("Последняя подсказка: %1 быков, %2 коров")
+                .arg(last.score.bulls)
+                .arg(last.score.cows);
+  }
+  const QString text = pickThought(pool);
+  if (!text.isEmpty()) {
+    emit thoughtReady(text);
+  }
+}
+
+std::string GameBridge::chooseMove() {
+  double blunder = 0.0;
+  const bc::AiBudget* budget = nullptr;
+  switch (aiLevel_) {
+    case AiLevel::Novice:
+      blunder = kBlunderNovice;
+      budget = &kBudgetNovice;
+      break;
+    case AiLevel::Middle:
+      blunder = kBlunderMiddle;
+      budget = &kBudgetMiddle;
+      break;
+    case AiLevel::Master:
+      blunder = kBlunderMaster;
+      budget = &kBudgetMaster;
+      break;
+  }
+  std::uniform_real_distribution<double> dice(0.0, 1.0);
+  if (dice(rng_) < blunder) {
+    // Промах вслепую — но из live: согласованный ход, ИИ тратит ход,
+    // не говоря невозможного.
+    return bc::pickRandomConsistent(candidates_, live_, rng_);
+  }
+  // Ход берётся только из live (сыгранные уже исключены из live в
+  // filterConsistent).
+  return bc::pickExpectedSplit(candidates_, live_, *budget, rng_);
+}
+
+void GameBridge::playMove(const std::string& pick) {
+  if (pick.empty()) {
     return;
   }
-
   const QString guess = QString::fromStdString(pick);
   if (guess != currentAiGuess_) {
     currentAiGuess_ = guess;
     emit currentAiGuessChanged();
   }
-  if (!guess.isEmpty()) {
-    emit newAiGuess(guess);
-  }
+  emit newAiGuess(guess);
 
   try {
     const bc::Score score = bc::attempt(game_, pick);
+    liveBeforeLast_ = live_.size();
     bc::filterConsistent(candidates_, live_, bc::Feedback{pick, score});
   } catch (const std::invalid_argument& e) {
     emit errorOccurred(QString::fromUtf8(e.what()));
@@ -415,6 +525,7 @@ void GameBridge::onThinkTimeout() {
   emit historyChanged();
 
   if (bc::isFinished(game_)) {
+    thinkTimer_.stop();
     if (aiThinking_) {
       aiThinking_ = false;
       emit aiThinkingChanged();
@@ -423,11 +534,71 @@ void GameBridge::onThinkTimeout() {
     emit phaseChanged();
     return;
   }
+  if (aiAttemptLimit_ > 0 && game_.history.size() >=
+                                 static_cast<std::size_t>(aiAttemptLimit_)) {
+    // ИИ не уложился в лимит — проиграл, победил игрок (Lost раскрывает
+    // секрет); автоцикл гасим.
+    thinkTimer_.stop();
+    if (aiThinking_) {
+      aiThinking_ = false;
+      emit aiThinkingChanged();
+    }
+    aiLostByLimit_ = true;
+    phase_ = Lost;
+    emit phaseChanged();
+    return;
+  }
   if (!aiThinking_) {
     aiThinking_ = true;
     emit aiThinkingChanged();
   }
   startThinking();
+}
+
+void GameBridge::onThinkTimeout() {
+  // Тики одного хода: вкусовая фраза → фактическая → вывод (в нём ЧИСЛО
+  // хода, который покажем тиком позже) → сам ход с авто-вердиктом.
+  if (phase_ != Playing || mode_ != Solving || paused_) {
+    return;
+  }
+  switch (thinkStage_) {
+    case 0:
+      emitFlavorThought();
+      ++thinkStage_;
+      startThinking();
+      return;
+    case 1:
+      emitFactualThought();
+      ++thinkStage_;
+      startThinking();
+      return;
+    case 2: {
+      std::string pick;
+      try {
+        pick = chooseMove();
+      } catch (const std::invalid_argument& e) {
+        emit errorOccurred(QString::fromUtf8(e.what()));
+        return;
+      }
+      if (pick.empty()) {
+        return;
+      }
+      pendingPick_ = std::move(pick);
+      const QString conclusion =
+          pickThought(conclusionThoughts()).arg(QString::fromStdString(
+              pendingPick_));
+      if (!conclusion.isEmpty()) {
+        emit thoughtReady(conclusion);
+      }
+      ++thinkStage_;
+      startThinking();
+      return;
+    }
+    default:
+      playMove(pendingPick_);
+      thinkStage_ = 0;
+      return;
+  }
 }
 
 void GameBridge::requestHint() {
@@ -449,6 +620,11 @@ void GameBridge::reset() {
   thinkTimer_.stop();
   std::vector<std::string>().swap(candidates_);
   std::vector<std::uint32_t>().swap(live_);
+  thinkStage_ = 0;
+  pendingPick_.clear();
+  liveBeforeLast_ = 0;
+  lastThought_.clear();
+  aiLostByLimit_ = false;
   if (hintUsed_) {
     hintUsed_ = false;
     emit hintUsedChanged();
@@ -460,6 +636,10 @@ void GameBridge::reset() {
   if (attemptLimit_ != 0) {
     attemptLimit_ = 0;
     emit attemptLimitChanged();
+  }
+  if (aiAttemptLimit_ != 0) {
+    aiAttemptLimit_ = 0;
+    emit aiAttemptLimitChanged();
   }
   if (mode_ != Guessing) {
     mode_ = Guessing;

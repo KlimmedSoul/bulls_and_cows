@@ -87,6 +87,10 @@ Page {
                         repSwitch.checked = bridge.allowRepeat
                         lenSpin.value = bridge.length
                         limitSpin.value = bridge.attemptLimit
+                        // «лимит» — одна семантика на режим: в solving
+                        // attemptLimit пресета идёт в спиннер ходов ИИ
+                        // (значение пресетов ≥10 — климп в 10)
+                        aiLimitSpin.value = Math.min(10, bridge.attemptLimit)
                     }
                     background: Rectangle {
                         radius: 16
@@ -167,6 +171,28 @@ Page {
         }
 
         RowLayout {
+            visible: page.solving
+            spacing: 12
+            Layout.preferredHeight: 48
+            Label { text: qsTr("Ходов ИИ"); Layout.fillWidth: true }
+            SpinBox {
+                id: aiLimitSpin
+                Layout.preferredWidth: 150
+                from: 5
+                to: 10
+                value: 5
+                contentItem: Text {
+                    text: aiLimitSpin.displayText
+                    font: aiLimitSpin.font
+                    color: page.win.ink
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideNone
+                }
+            }
+        }
+
+        RowLayout {
             visible: !page.solving
             spacing: 12
             Layout.preferredHeight: 48
@@ -221,7 +247,7 @@ Page {
                         noviceBtn.checked ? GameBridge.Novice
                                           : middleBtn.checked ? GameBridge.Middle
                                                               : GameBridge.Master,
-                        secretField.text)
+                        secretField.text, aiLimitSpin.value)
                 } else
                     bridge.startGame(lenSpin.value, repSwitch.checked, limitSpin.value)
             }

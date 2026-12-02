@@ -24,6 +24,10 @@ Page {
 
     ListModel { id: rows }
 
+    // лента «Ход мыслей» (Solving): фразы thoughtReady, после Won/Lost
+    // последняя остаётся видимой
+    ListModel { id: thoughtModel }
+
     function plural(n, one, few, many) {
         const a = n % 100, b = n % 10
         if (a >= 11 && a <= 14) return many
@@ -59,10 +63,15 @@ Page {
         function onHintReady(position, digit) {
             hintText.text = qsTr("Цифра %1 на позиции %2").arg(digit).arg(position)
         }
+        function onThoughtReady(text) {
+            thoughtModel.append({ text: text })
+            thoughtView.positionViewAtEnd()
+        }
         function onPhaseChanged() {
-            if (bridge.phase === GameBridge.Playing)
+            if (bridge.phase === GameBridge.Playing) {
                 hintText.text = ""
-            else if (bridge.phase === GameBridge.Won || bridge.phase === GameBridge.Lost)
+                thoughtModel.clear()  // новая партия — чистая лента
+            } else if (bridge.phase === GameBridge.Won || bridge.phase === GameBridge.Lost)
                 endDialog.open()
         }
     }
@@ -85,7 +94,9 @@ Page {
                 spacing: 12
                 Label {
                     text: game.solving
-                          ? qsTr("Попыток ИИ: %1").arg(bridge.aiAttemptsUsed)
+                          ? bridge.aiAttemptLimit > 0
+                            ? qsTr("Попыток ИИ: %1 / %2").arg(bridge.aiAttemptsUsed).arg(bridge.aiAttemptLimit)
+                            : qsTr("Попыток ИИ: %1").arg(bridge.aiAttemptsUsed)
                           : bridge.attemptLimit > 0
                             ? qsTr("Попыток %1 / %2").arg(bridge.attemptsUsed).arg(bridge.attemptLimit)
                             : qsTr("Попыток %1").arg(bridge.attemptsUsed)
@@ -95,11 +106,12 @@ Page {
                     font.pixelSize: 12
                 }
                 ProgressBar {
-                    visible: !game.solving && bridge.attemptLimit > 0
+                    visible: game.solving ? bridge.aiAttemptLimit > 0
+                                          : bridge.attemptLimit > 0
                     Layout.fillWidth: true
                     from: 0
-                    to: bridge.attemptLimit
-                    value: bridge.attemptsUsed
+                    to: game.solving ? bridge.aiAttemptLimit : bridge.attemptLimit
+                    value: game.solving ? bridge.aiAttemptsUsed : bridge.attemptsUsed
                     Behavior on value { NumberAnimation { duration: 200 } }
                 }
             }
@@ -132,6 +144,52 @@ Page {
                     text: qsTr("Думаю…")
                     color: game.win.sub
                     font.pixelSize: 12
+                }
+            }
+
+            // «Ход мыслей»: ~2 последние фразы думалки, автоподкрутка;
+            // после Won/Lost последняя остаётся; в guessing карточки нет.
+            Rectangle {
+                visible: game.solving
+                Layout.fillWidth: true
+                Layout.preferredHeight: 68
+                radius: 10
+                color: game.win.card
+                border.width: 1
+                border.color: game.win.line
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    anchors.topMargin: 6
+                    anchors.bottomMargin: 6
+                    spacing: 2
+                    Label {
+                        text: qsTr("Ход мыслей")
+                        color: game.win.sub
+                        font.pixelSize: 10
+                    }
+                    ListView {
+                        id: thoughtView
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        spacing: 2
+                        model: thoughtModel
+                        onCountChanged: positionViewAtEnd()
+                        add: Transition {
+                            PropertyAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
+                        }
+                        delegate: Label {
+                            required property var model
+                            width: thoughtView.width
+                            text: model.text
+                            color: game.win.ink
+                            font.pixelSize: 12
+                            wrapMode: Text.NoWrap
+                            elide: Text.ElideRight
+                        }
+                    }
                 }
             }
 
@@ -303,7 +361,9 @@ Page {
             spacing: 12
             Label {
                 text: game.solving
-                      ? bridge.phase === GameBridge.Won ? qsTr("Компьютер победил") : qsTr("Противоречие")
+                      ? bridge.phase === GameBridge.Won ? qsTr("Компьютер победил")
+                        : bridge.aiLostByLimit ? qsTr("Компьютер просчитался")
+                                              : qsTr("Противоречие")
                       : bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение")
                 color: game.solving
                        ? bridge.phase === GameBridge.Won ? game.win.error : game.win.success
@@ -317,7 +377,9 @@ Page {
                       ? bridge.phase === GameBridge.Won
                         ? qsTr("Компьютер угадал за %1 %2.").arg(bridge.aiAttemptsUsed)
                             .arg(game.plural(bridge.aiAttemptsUsed, "попытку", "попытки", "попыток"))
-                        : errText.text !== "" ? errText.text
+                        : bridge.aiLostByLimit
+                          ? qsTr("Не уложился в %1 попыток. Ты выиграл(а)!").arg(bridge.aiAttemptLimit)
+                          : errText.text !== "" ? errText.text
                             : qsTr("Компьютер не смог продолжить.")
                       : bridge.phase === GameBridge.Won
                         ? qsTr("Отгадано за %1 попыток.").arg(bridge.attemptsUsed)
