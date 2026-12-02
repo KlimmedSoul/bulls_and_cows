@@ -66,9 +66,9 @@ ApplicationWindow {
     Connections {
         target: bridge
         function onPhaseChanged() {
-            if (bridge.phase === bridge.Playing && stack.depth < 2)
+            if (bridge.phase === GameBridge.Playing && stack.depth < 2)
                 stack.push("GamePage.qml")
-            else if (bridge.phase === bridge.Setup && stack.depth > 1)
+            else if (bridge.phase === GameBridge.Setup && stack.depth > 1)
                 stack.pop(null)
         }
     }

@@ -5,7 +5,9 @@ import QtQuick.Layouts
 
 Page {
     id: page
-    readonly property var win: Window.window
+    // Кэш окна — см. комментарий в GamePage.qml (не пересчитывать на null при pop).
+    property var win: null
+    onWindowChanged: if (page.window) win = page.window
 
     ColumnLayout {
         anchors.centerIn: parent
@@ -68,5 +70,10 @@ Page {
     Connections {
         target: bridge
         function onErrorOccurred(message) { errText.text = message }
+    }
+
+    Component.onCompleted: {
+        if (!win)
+            win = Window.window
     }
 }

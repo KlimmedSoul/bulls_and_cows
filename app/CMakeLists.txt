@@ -1,9 +1,12 @@
 # Main.qml живёт в qml/ — без QTP0004 CMake warn'ит про ресурсный путь.
 qt_policy(SET QTP0004 NEW)
 
+# gamebridge.hpp в исходниках — qmltyperegistrar сканирует заголовки таргета
+# и подхватывает QML_ELEMENT (без этого QML_ELEMENT не регистрируется).
 qt_add_executable(bulls_and_cows MACOSX_BUNDLE WIN32
   main.cpp
-  gamebridge.cpp)
+  gamebridge.cpp
+  gamebridge.hpp)
 
 target_link_libraries(bulls_and_cows PRIVATE bc_core Qt6::Quick Qt6::QuickControls2)
 
