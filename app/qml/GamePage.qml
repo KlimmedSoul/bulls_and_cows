@@ -13,7 +13,12 @@ Page {
     property var win: null
     onWindowChanged: if (game.window) win = game.window
     readonly property bool solving: bridge.mode === GameBridge.Solving
-    readonly property int attemptW: bridge.length * 18 + 10
+    // На длинах 7+ колонка попыток уходит в компактный режим без пробелов,
+    // иначе столбец распирается и наезжает на Б/К.
+    readonly property int attemptW: bridge.length <= 6
+                                    ? bridge.length * 18 + 10
+                                    : bridge.length * 12 + 8
+    readonly property int attemptFont: bridge.length <= 6 ? 20 : 15
     // последняя строка — из уже синхронизированной модели, без чтения bridge.history
     readonly property var lastRow: rows.count > 0 ? rows.get(rows.count - 1) : null
 
@@ -207,11 +212,11 @@ Page {
                 Label { text: qsTr("№"); color: game.win.sub; font.pixelSize: 12
                         Layout.preferredWidth: 28 }
                 Label { text: qsTr("попытка"); color: game.win.sub; font.pixelSize: 12
-                        Layout.preferredWidth: game.attemptW }
+                        Layout.minimumWidth: 0; Layout.preferredWidth: game.attemptW }
                 Label { text: qsTr("Б"); color: game.win.bull; font.pixelSize: 12
-                        Layout.preferredWidth: 24 }
+                        Layout.minimumWidth: 24; Layout.preferredWidth: 24 }
                 Label { text: qsTr("К"); color: game.win.cow; font.pixelSize: 12
-                        Layout.preferredWidth: 24 }
+                        Layout.minimumWidth: 24; Layout.preferredWidth: 24 }
                 Item { Layout.fillWidth: true }
             }
 
@@ -241,15 +246,18 @@ Page {
                         spacing: 12
                         Label { text: model.num; color: game.win.sub
                                 font.family: game.win.mono; Layout.preferredWidth: 28 }
-                        Label { text: model.attempt.split("").join(" ")
-                                font.family: game.win.mono; font.pixelSize: 20
-                                Layout.preferredWidth: game.attemptW }
+                        Label { text: bridge.length <= 6
+                                       ? model.attempt.split("").join(" ")
+                                       : model.attempt
+                                font.family: game.win.mono; font.pixelSize: game.attemptFont
+                                Layout.minimumWidth: 0; Layout.preferredWidth: game.attemptW
+                                elide: Text.ElideMiddle }
                         Label { text: model.bulls; color: game.win.bull
                                 font.family: game.win.mono; font.pixelSize: 20
-                                Layout.preferredWidth: 24 }
+                                Layout.minimumWidth: 24; Layout.preferredWidth: 24 }
                         Label { text: model.cows; color: game.win.cow
                                 font.family: game.win.mono; font.pixelSize: 20
-                                Layout.preferredWidth: 24 }
+                                Layout.minimumWidth: 24; Layout.preferredWidth: 24 }
                         Item { Layout.fillWidth: true }
                     }
                 }

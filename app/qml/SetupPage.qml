@@ -60,7 +60,31 @@ Page {
             spacing: 12
             Layout.preferredHeight: 48
             Label { text: qsTr("Длина числа"); Layout.fillWidth: true }
-            SpinBox { id: lenSpin; Layout.preferredWidth: 120; from: 2; to: 10; value: 4 }
+            SpinBox {
+                id: lenSpin
+                Layout.preferredWidth: 150
+                from: 2
+                // Повторы: 10^7 уже за kMaxSecrets, без повторов P(10,10) влезает.
+                to: repSwitch.checked ? 6 : 10
+                value: 4
+                onToChanged: if (value > to) value = to
+                contentItem: Text {
+                    text: lenSpin.displayText
+                    font: lenSpin.font
+                    color: page.win.ink
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideNone
+                }
+            }
+        }
+
+        Label {
+            visible: repSwitch.checked && lenSpin.value === 6
+            text: qsTr("с повторами максимум 6 цифр")
+            color: page.win.sub
+            font.pixelSize: 12
+            Layout.leftMargin: 4
         }
 
         RowLayout {
@@ -104,7 +128,21 @@ Page {
             spacing: 12
             Layout.preferredHeight: 48
             Label { text: qsTr("Лимит попыток"); Layout.fillWidth: true }
-            SpinBox { id: limitSpin; Layout.preferredWidth: 120; from: 0; to: 30; value: 10 }
+            SpinBox {
+                id: limitSpin
+                Layout.preferredWidth: 150
+                from: 0
+                to: 30
+                value: 10
+                contentItem: Text {
+                    text: limitSpin.displayText
+                    font: limitSpin.font
+                    color: page.win.ink
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideNone
+                }
+            }
         }
 
         Label {
