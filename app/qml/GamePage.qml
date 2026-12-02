@@ -5,7 +5,12 @@ import QtQuick.Layouts
 
 Page {
     id: game
-    readonly property var win: Window.window
+    // Окно кэшируется на первом attached-значении: при pop-переходе StackView
+    // страница отсоединяется от окна ещё до уничтожения, и прямая привязка к
+    // Window.window пересчитывается в null — все win.* биндинги тогда сыпят
+    // TypeError в stderr.
+    property var win: null
+    onWindowChanged: if (game.window) win = game.window
     readonly property int attemptW: bridge.length * 18 + 10
     // последняя строка — из уже синхронизированной модели, без чтения bridge.history
     readonly property var lastRow: rows.count > 0 ? rows.get(rows.count - 1) : null
@@ -31,7 +36,11 @@ Page {
         }
     }
 
-    Component.onCompleted: syncRows()
+    Component.onCompleted: {
+        syncRows()
+        if (!win)
+            win = Window.window
+    }
 
     Connections {
         target: bridge
@@ -41,7 +50,7 @@ Page {
         }
         function onErrorOccurred(message) { errText.text = message }
         function onPhaseChanged() {
-            if (bridge.phase === bridge.Won || bridge.phase === bridge.Lost)
+            if (bridge.phase === GameBridge.Won || bridge.phase === GameBridge.Lost)
                 endDialog.open()
         }
     }
@@ -221,14 +230,14 @@ Page {
         contentItem: ColumnLayout {
             spacing: 12
             Label {
-                text: bridge.phase === bridge.Won ? qsTr("Победа!") : qsTr("Поражение")
-                color: bridge.phase === bridge.Won ? game.win.success : game.win.error
+                text: bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение")
+                color: bridge.phase === GameBridge.Won ? game.win.success : game.win.error
                 font.pixelSize: 22
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
             }
             Label {
-                text: bridge.phase === bridge.Won
+                text: bridge.phase === GameBridge.Won
                       ? qsTr("Отгадано за %1 попыток.").arg(bridge.attemptsUsed)
                       : qsTr("Не отгадано за %1 попыток (лимит).").arg(bridge.attemptsUsed)
                 Layout.fillWidth: true
