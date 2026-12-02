@@ -16,7 +16,7 @@ Page {
     // На длинах 7+ колонка попыток уходит в компактный режим без пробелов,
     // иначе столбец распирается и наезжает на Б/К.
     readonly property int attemptW: bridge.length <= 6
-                                    ? bridge.length * 18 + 10
+                                    ? bridge.length * 24 + 8
                                     : bridge.length * 12 + 8
     readonly property int attemptFont: bridge.length <= 6 ? 20 : 15
     // последняя строка — из уже синхронизированной модели, без чтения bridge.history
