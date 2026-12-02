@@ -1,0 +1,72 @@
+import QtQuick
+import QtQuick.Window
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Page {
+    id: page
+    readonly property var win: Window.window
+
+    ColumnLayout {
+        anchors.centerIn: parent
+        width: Math.min(400, parent.width - 32)
+        spacing: 12
+
+        RowLayout {
+            spacing: 12
+            Layout.preferredHeight: 48
+            Label { text: qsTr("Длина числа"); Layout.fillWidth: true }
+            SpinBox { id: lenSpin; Layout.preferredWidth: 120; from: 2; to: 10; value: 4 }
+        }
+
+        RowLayout {
+            spacing: 12
+            Layout.preferredHeight: 48
+            Label { text: qsTr("Повторяющиеся цифры"); Layout.fillWidth: true }
+            Switch { id: repSwitch }
+        }
+
+        RowLayout {
+            spacing: 12
+            Layout.preferredHeight: 48
+            Label { text: qsTr("Лимит попыток"); Layout.fillWidth: true }
+            SpinBox { id: limitSpin; Layout.preferredWidth: 120; from: 0; to: 30; value: 10 }
+        }
+
+        Label {
+            text: limitSpin.value === 0 ? qsTr("0 — играть без лимита") : ""
+            color: page.win.sub
+            font.pixelSize: 12
+        }
+
+        Label {
+            id: errText
+            color: page.win.error
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+
+        Button {
+            text: qsTr("Начать")
+            highlighted: true
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 8
+            onClicked: {
+                errText.text = ""
+                bridge.startGame(lenSpin.value, repSwitch.checked, limitSpin.value)
+            }
+        }
+
+        Button {
+            text: qsTr("Я загадываю — скоро")
+            enabled: false
+            Layout.alignment: Qt.AlignHCenter
+        }
+    }
+
+    Connections {
+        target: bridge
+        function onErrorOccurred(message) { errText.text = message }
+    }
+}
