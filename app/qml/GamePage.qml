@@ -75,6 +75,18 @@ Page {
                 hintText.text = ""
             game.bannerCollapsed = false
         }
+        function onAchievementUnlocked(achId, title) { achToast.add(title) }
+    }
+
+    // Тост награды — поверх всего на GamePage (06-попапы, очередь до 2).
+    AchievementToast {
+        id: achToast
+        objectName: "AchievementToast"
+        z: 100
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 8
+        win: game.win
     }
 
     GridLayout {

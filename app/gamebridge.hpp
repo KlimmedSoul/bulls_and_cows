@@ -8,6 +8,7 @@
 #include <QtCore/QVariantMap>
 #include <QtQmlIntegration/qqmlintegration.h>
 
+#include "core/achievements.hpp"
 #include "core/game.hpp"
 #include "core/match.hpp"
 #include "core/presets.hpp"
@@ -55,6 +56,9 @@ class GameBridge : public QObject {
   QVariantList historyList() const;
   /// Лучшая победа на набор настроек (для таба «Рекорды»).
   QVariantList recordsList() const;
+  /// Тайбы таба «Награды» в порядке таблицы достижений: id, title, desc,
+  /// date ("" — не выдано).
+  QVariantList achievementsList() const;
 
   Q_INVOKABLE void startGame(int len, bool repeat, int limit);
   /// Хот-сит: старт матча из Setup (cfg одинакова для обоих раундов).
@@ -103,6 +107,10 @@ class GameBridge : public QObject {
   /// промежуточного раунда) или победитель матча; -1 — промах в первом
   /// раунде/ничья. text — готовая строка для оверлея (счёт и причина).
   void roundEnded(int winner, const QString& text);
+  /// Выдано новое достижение (once — фильтр по хранилищу внутри моста).
+  void achievementUnlocked(const QString& id, const QString& title);
+  /// Кэш фактов выдачи изменился (тайбы таба «Награды»).
+  void achievementsChanged();
 
  private:
   Q_PROPERTY(Phase phase READ phase NOTIFY phaseChanged)
@@ -119,6 +127,7 @@ class GameBridge : public QObject {
   Q_PROPERTY(QVariantMap statsSummary READ statsSummary NOTIFY statsChanged)
   Q_PROPERTY(QVariantList historyList READ historyList NOTIFY statsChanged)
   Q_PROPERTY(QVariantList recordsList READ recordsList NOTIFY statsChanged)
+  Q_PROPERTY(QVariantList achievementsList READ achievementsList NOTIFY achievementsChanged)
   Q_PROPERTY(int hotseatRound READ hotseatRound NOTIFY hotseatChanged)
   Q_PROPERTY(int hotseatMaker READ hotseatMaker NOTIFY hotseatChanged)
   Q_PROPERTY(QVariantList hotseatScore READ hotseatScore NOTIFY hotseatChanged)
@@ -134,6 +143,15 @@ class GameBridge : public QObject {
   QString sequenceError(const QString& seq) const;
   /// Хот-сит: завершение раунда — finishRound в ядре, текст и сигналы.
   void finishHotseatRound(bool guessed);
+  /// Выдать ещё не выданные id из ответа ядра onEvent: запись в кэш
+  /// stats_ (на диск уходит с ближайшим финалом партии) и сигналы.
+  void grantAchievements(const std::vector<bc::AchievementId>& ids);
+  /// Событие AttemptScored: обновить счётчики и позвать onEvent.
+  void reportAttempt(bc::EventMode mode);
+  /// Событие GameWon (финал выигранной партии/раунда): onEvent без записи на диск.
+  void reportGameWon();
+  /// Биты цифр, ставших быками на последней попытке (секрет + последний ход).
+  unsigned lastAttemptBullDigits() const;
 
   bc::GameState game_;  // единственный источник истории попыток
   bc::MatchState match_;  // данные матча — POD, живёт в мосте
@@ -144,5 +162,6 @@ class GameBridge : public QObject {
   int attemptLimit_ = 0;
   bool hintUsed_ = false;  // однократность подсказки — здесь, GameState не распушается
   bc::Stats stats_;        // кэш хранилища: чтение раз на запуск, запись на финал
+  bc::PlayerCounters counters_;  // счётчики достижений за сессию (не сохраняются)
   bool tampered_ = false;
 };

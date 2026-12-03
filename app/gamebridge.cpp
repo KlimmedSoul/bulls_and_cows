@@ -12,6 +12,29 @@
 #include "statsstore.hpp"
 
 namespace {
+/// «2026-12-02T14:33» — единый формат дат сохранения (records и achievements).
+std::string nowIso() {
+  return QDateTime::currentDateTime()
+      .toString(QStringLiteral("yyyy-MM-ddTHH:mm"))
+      .toStdString();
+}
+
+QString achievementTitle(bc::AchievementId id) {
+  for (std::size_t i = 0; i < bc::achievementCount(); ++i) {
+    const bc::AchievementDef& d = bc::achievements()[i];
+    if (id == d.id)
+      return QString::fromUtf8(d.title);
+  }
+  return QString();
+}
+
+bool hasCows(const std::vector<bc::Feedback>& history) {
+  for (const bc::Feedback& f : history)
+    if (f.score.cows > 0)
+      return true;
+  return false;
+}
+
 /// Русская согласующая форма «попытка» для оборота «за N …»:
 /// 1 — попытку, 2–4 — попытки, 11–14 и 5–9/0 — попыток.
 QString attemptsWord(int n) {
@@ -35,6 +58,12 @@ GameBridge::GameBridge(QObject* parent)
   const store::LoadResult saved = store::loadStats();
   stats_ = std::move(saved.stats);
   tampered_ = saved.tampered;
+  if (tampered_) {
+    // №6 «Куда я попал»: выдача сразу при детекте подделки. До clearStats файл
+    // не лечится, так что факт живёт в кэше и на диск попадёт только после
+    // сброса (сброс чистит и её — следующая подделка выдаст заново, по ТЗ 08).
+    grantAchievements(bc::onEvent(counters_, bc::SaveTampered{}));
+  }
 }
 
 int GameBridge::attemptsUsed() const noexcept {
@@ -182,6 +211,7 @@ void GameBridge::submitVerdict(const QString& guess, int bulls, int cows) {
   // судит второй игрок, секрет для пересчёка не раскрываем и не трогаем.
   game_.history.push_back(bc::Feedback{guess.toStdString(), bc::Score{bulls, cows}});
   emit historyChanged();
+  reportAttempt(bc::EventMode::Hotseat);
 
   const bool solved = bulls == len;
   if (solved || (attemptLimit_ > 0 &&
@@ -194,6 +224,15 @@ void GameBridge::finishHotseatRound(bool solved) {
   const int guesser = bc::turnIndex(bc::otherTurn(match_.maker));
   const int attempts = attemptsUsed();
   const bc::RoundOutcome out = bc::finishRound(match_, solved, attempts);
+  if (solved)
+    reportGameWon();
+  if (bc::matchFinished(match_) && out.winner >= 0) {
+    // Счёт по раундам: раунд берёт отгадывающий, угадав свой секрет; чужой
+    // раунд достаётся, если соперник не угадал. 2:0 — соперник не угадал ничего.
+    const int loser = out.winner == 0 ? 1 : 0;
+    const bc::MatchWon ev{match_.guessed[out.winner] + (match_.guessed[loser] ? 0 : 1)};
+    grantAchievements(bc::onEvent(counters_, ev));
+  }
 
   const QString p1 = tr("Игрок 1");
   const QString p2 = tr("Игрок 2");
@@ -349,6 +388,7 @@ void GameBridge::submitGuess(const QString& guess) {
     return;
   }
   emit historyChanged();
+  reportAttempt(bc::EventMode::Single);
 
   if (bc::isFinished(game_)) {
     phase_ = Won;
@@ -358,6 +398,8 @@ void GameBridge::submitGuess(const QString& guess) {
     phase_ = Lost;
   }
   if (phase_ != Playing) {
+    if (phase_ == Won)
+      reportGameWon();
     recordFinishedGame(phase_ == Won);
     emit phaseChanged();
   }
@@ -449,13 +491,81 @@ QVariantList GameBridge::recordsList() const {
 }
 
 void GameBridge::clearStats() {
-  stats_ = bc::Stats{};
+  stats_ = bc::Stats{};  // «Сбросить прогресс» чистит и достижения (ТЗ 08)
   store::saveStats(stats_);  // чистый подписанный файл
   if (tampered_) {
     tampered_ = false;
     emit tamperedChanged();
   }
   emit statsChanged();
+  emit achievementsChanged();
+}
+
+// ---------------- достижения ----------------
+
+void GameBridge::reportAttempt(bc::EventMode mode) {
+  const bc::Feedback& last = game_.history.back();
+  bc::AttemptScored ev;
+  ev.bulls = last.score.bulls;
+  ev.mode = mode;
+  ev.digitBulls = lastAttemptBullDigits();
+  ++counters_.totalAttempts;  // try_harder — все режимы
+  if (mode == bc::EventMode::Single) {
+    // марафон считается только по одиночным партиям (ТЗ 08, №7)
+    counters_.maxRoundAttempts = std::max(counters_.maxRoundAttempts, attemptsUsed());
+  }
+  counters_.digitBullMask |= ev.digitBulls;
+  grantAchievements(bc::onEvent(counters_, ev));
+}
+
+void GameBridge::reportGameWon() {
+  bc::GameWon ev;
+  ev.attempts = attemptsUsed();
+  ev.limit = attemptLimit_;
+  ev.repeat = game_.config.allowRepeat;
+  const int preset = bc::presetForSettings(game_.config, attemptLimit_);
+  ev.presetId = preset >= 0 ? bc::presetByIdx(preset).nameId : "";
+  ev.anyCows = hasCows(game_.history);
+  grantAchievements(bc::onEvent(counters_, ev));
+}
+
+void GameBridge::grantAchievements(const std::vector<bc::AchievementId>& ids) {
+  bool any = false;
+  for (const bc::AchievementId id : ids) {
+    if (!stats_.achievements.emplace(std::string(id), nowIso()).second)
+      continue;  // once: id уже в кэше хранилища
+    emit achievementUnlocked(QString::fromUtf8(id.data(), static_cast<qsizetype>(id.size())),
+                             achievementTitle(id));
+    any = true;
+  }
+  if (any)
+    emit achievementsChanged();
+}
+
+unsigned GameBridge::lastAttemptBullDigits() const {
+  const std::string& guess = game_.history.back().guess;
+  unsigned mask = 0;
+  for (std::size_t i = 0; i < guess.size() && i < game_.secret.size(); ++i)
+    if (guess[i] == game_.secret[i])
+      mask |= 1u << static_cast<unsigned>(guess.at(i) - '0');
+  return mask;
+}
+
+QVariantList GameBridge::achievementsList() const {
+  QVariantList out;
+  out.reserve(static_cast<qsizetype>(bc::achievementCount()));
+  for (std::size_t i = 0; i < bc::achievementCount(); ++i) {
+    const bc::AchievementDef& d = bc::achievements()[i];
+    QVariantMap row;
+    row[QStringLiteral("id")] = QString::fromUtf8(d.id);
+    row[QStringLiteral("title")] = QString::fromUtf8(d.title);
+    row[QStringLiteral("desc")] = QString::fromUtf8(d.desc);
+    const auto it = stats_.achievements.find(d.id);
+    row[QStringLiteral("date")] =
+        it != stats_.achievements.end() ? QString::fromStdString(it->second) : QString();
+    out.append(std::move(row));
+  }
+  return out;
 }
 
 void GameBridge::recordFinishedGame(bool won) {
@@ -474,9 +584,7 @@ void GameBridge::recordFinishedGame(bool won) {
   rec.settings += '/' + std::to_string(attemptLimit_);
   rec.won = won;
   rec.attempts = static_cast<int>(game_.history.size());
-  rec.isoDate = QDateTime::currentDateTime()
-                    .toString(QStringLiteral("yyyy-MM-ddTHH:mm"))
-                    .toStdString();
+  rec.isoDate = nowIso();
   stats_.records.push_back(std::move(rec));
   store::saveStats(stats_);  // запись только на финал партии, не на ход
   emit statsChanged();

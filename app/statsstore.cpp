@@ -49,7 +49,18 @@ void appendJsonString(const std::string& s, std::string& out) {
 }
 
 std::string canonicalData(const bc::Stats& stats) {
-  std::string out = "{\"records\":[";
+  // Порядок ключей достижений — по алфавиту (std::map), каноничность побайтовая.
+  std::string out = "{\"achievements\":{";
+  bool first = true;
+  for (const auto& [id, date] : stats.achievements) {
+    if (!first)
+      out += ',';
+    first = false;
+    appendJsonString(id, out);
+    out += ':';
+    appendJsonString(date, out);
+  }
+  out += "},\"records\":[";
   for (std::size_t i = 0; i < stats.records.size(); ++i) {
     const bc::GameRecord& r = stats.records[i];
     if (i > 0)
@@ -355,6 +366,18 @@ bc::Stats parseStats(const std::string& dataRaw) {
   if (!recs || recs->type != Json::Arr)
     throw std::runtime_error("json: no records");
   bc::Stats stats;
+  // Поле появилось после PR Stats: старый валидный файл без него допустим
+  // (запишется с полем на первом же финале); мусор в поле — tampered.
+  const Json* ach = root.find("achievements");
+  if (ach) {
+    if (ach->type != Json::Obj)
+      throw std::runtime_error("json: bad achievements");
+    for (const std::pair<std::string, Json>& kv : ach->obj) {
+      if (kv.second.type != Json::Str)
+        throw std::runtime_error("json: bad achievement field");
+      stats.achievements[kv.first] = kv.second.str;
+    }
+  }
   for (const Json& r : recs->arr) {
     if (r.type != Json::Obj)
       throw std::runtime_error("json: bad record");

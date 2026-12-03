@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,7 @@ struct GameRecord {
 
 struct Stats {
   std::vector<GameRecord> records;
+  std::map<std::string, std::string> achievements;  // id → дата выдачи "2026-12-03T14:33"
 };
 
 /// Сводка для таба «Статистика».

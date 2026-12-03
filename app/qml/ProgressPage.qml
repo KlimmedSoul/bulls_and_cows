@@ -3,7 +3,7 @@ import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Экран «Прогресс»: табы Статистика / Рекорды / История (макет proto/ProgressPage).
+// Экран «Прогресс»: табы Статистика / Рекорды / История / Награды (макет proto/ProgressPage).
 // Данные — мост (файл сохранения читается на запуск). При bridge.tampered
 // цифры не показываем, сверху — плашка пасхалки античита со сбросом.
 Page {
@@ -25,6 +25,7 @@ Page {
     readonly property var summary: bridge.statsSummary
     readonly property var records: bridge.recordsList
     readonly property var history: bridge.historyList
+    readonly property var achievements: bridge.achievementsList
 
     // все числа на экране под дьявольским режимом — 66666666
     function n(v) { return page.win && page.win.devilish ? page.win.doom : String(v) }
@@ -96,6 +97,7 @@ Page {
             TabButton { text: qsTr("📊  Статистика") }
             TabButton { text: qsTr("🏅  Рекорды") }
             TabButton { text: qsTr("🕘  История") }
+            TabButton { objectName: "AchievementsTab"; text: qsTr("🏆  Награды") }
         }
 
         StackLayout {
@@ -233,6 +235,57 @@ Page {
                     visible: page.history.length === 0
                     text: qsTr("История пуста — сыграйте партию")
                     color: page.cSub; font.pixelSize: 12
+                }
+            }
+
+            // --- Награды ---
+            // Тайбы по порядку таблицы достижений (08); получено — цветной,
+            // нет — серый с условием. Цвета — токены темы, обе темы.
+            Item {
+                GridView {
+                    objectName: "AchievementsGrid"
+                    anchors.fill: parent
+                    anchors.topMargin: 4
+                    anchors.bottomMargin: 8
+                    clip: true
+                    cellWidth: width / 2
+                    cellHeight: 92
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: page.achievements
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: GridView.view.cellWidth - 8
+                        height: GridView.view.cellHeight - 8
+                        objectName: "AchievementTile_" + modelData.id
+                        radius: 10
+                        color: page.cCard
+                        border.width: 1
+                        border.color: modelData.date !== "" ? page.cSuccess : page.cLine
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 2
+                            Label {
+                                text: (modelData.date !== "" ? "🏆 " : "🔒 ") + modelData.title
+                                color: modelData.date !== "" ? page.cSuccess : page.cSub
+                                font.pixelSize: 14
+                                font.bold: true
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            Label {
+                                // выданное показываем датой, не выданное — условие
+                                text: modelData.date !== "" ? page.fmtDate(modelData.date)
+                                                            : modelData.desc
+                                color: page.cSub
+                                font.pixelSize: 11
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
                 }
             }
         }
