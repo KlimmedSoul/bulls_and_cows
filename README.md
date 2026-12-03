@@ -135,6 +135,7 @@ cmake --build build
 - [ ] Замена арт-ассетов: логотип (2 темы) и Пастух (6 эмоций) на картинки
   заказчика из нейросети — 📋 ТЗ готово (spec-assets-replace.md; ждём PNG от
   заказчика, реш. 2026-12-03: текущие svg не устраивают визуально)
-- [ ] Инсталлеры: .exe (Windows, NSIS — не MSI, реш. заказчика), AppImage/DEB
-  (Linux), DMG (macOS); кросс-звук afplay/aplay/SoundPlayer; CI-сборки по тегу
-  — 📋 ТЗ готово (spec-pr-packaging.md)
+- [ ] Инсталлеры: .exe (Windows, NSIS — не MSI), AppImage/DEB (Linux), DMG
+  (macOS); кросс-звук; CI-сборки по тегу — 📋 ТЗ готово
+  (spec-pr-packaging.md); реш. заказчика 2026-12-03: ДЕЛАТЬ ПОСЛЕ полной
+  полировки игры — финальным этапом, сейчас не начинаем
