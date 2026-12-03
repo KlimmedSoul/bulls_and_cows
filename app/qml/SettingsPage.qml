@@ -107,8 +107,10 @@ Page {
                 required property int index
                 width: resCombo.width
                 text: modelData.label
-                enabled: modelData.w <= Screen.availableWidth
-                         && modelData.h <= Screen.availableHeight
+                // доступная геометрия рабочего стола (без панелей ВМ); в Qt 6 у
+                // Screen есть только desktopAvailable* (available* — Qt 5, там undefined)
+                enabled: modelData.w <= Screen.desktopAvailableWidth
+                         && modelData.h <= Screen.desktopAvailableHeight
                 highlighted: resCombo.highlightedIndex === index
             }
         }
