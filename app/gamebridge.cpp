@@ -10,6 +10,7 @@
 
 #include "core/hint.hpp"
 #include "core/pastuh.hpp"
+#include "sounds.hpp"
 #include "statsstore.hpp"
 
 namespace {
@@ -32,6 +33,17 @@ QString achievementTitle(bc::AchievementId id) {
 bool hasCows(const std::vector<bc::Feedback>& history) {
   for (const bc::Feedback& f : history)
     if (f.score.cows > 0)
+      return true;
+  return false;
+}
+
+/// Пресеты разрешения окна; порядок и строки совпадают с моделью SettingsPage.qml.
+constexpr const char* const kResolutionPresets[] = {"860x572", "1024x700",
+                                                    "1280x800", "1600x1000"};
+
+bool isPresetResolution(const std::string& wh) {
+  for (const char* p : kResolutionPresets)
+    if (wh == p)
       return true;
   return false;
 }
@@ -59,12 +71,17 @@ GameBridge::GameBridge(QObject* parent)
   // вместе со статистикой сеются и счётчики ачивок (stats_.counters).
   const store::LoadResult saved = store::loadStats();
   stats_ = std::move(saved.stats);
+  settings_ = saved.settings;
   tampered_ = saved.tampered;
   if (tampered_) {
+    settings_ = store::Settings{};  // из подделанного сейва настройки не применяем
     // №6 «Куда я попал»: выдача сразу при детекте подделки. До clearStats файл
     // не лечится, так что факт живёт в кэше и на диск попадёт только после
     // сброса (сброс чистит и её — следующая подделка выдаст заново, по ТЗ 08).
     grantAchievements(bc::onEvent(stats_.counters, bc::SaveTampered{}));
+  } else if (!isPresetResolution(settings_.resolution)) {
+    // валидное, но не пресетное "WxH" (сейв более старой/ручной сборки) — компакт
+    settings_.resolution = "860x572";
   }
 }
 
@@ -498,13 +515,56 @@ QVariantList GameBridge::recordsList() const {
 
 void GameBridge::clearStats() {
   stats_ = bc::Stats{};  // «Сбросить прогресс» чистит достижения и счётчики (ТЗ 08 + review #18)
-  store::saveStats(stats_);  // чистый подписанный файл
+  settings_ = store::Settings{};  // и настройки — дефолты (spec-pr-settings)
+  store::saveStats(stats_, settings_);  // чистый подписанный файл
   if (tampered_) {
     tampered_ = false;
     emit tamperedChanged();
   }
   emit statsChanged();
   emit achievementsChanged();
+  emit volumeChanged();       // UI применит дефолты: слайдер, окно, звук
+  emit resolutionChanged();
+  emit fullscreenChanged();
+}
+
+// ---------------- настройки ----------------
+
+void GameBridge::setVolume(int volume) {
+  volume = std::clamp(volume, 0, 100);
+  if (volume == settings_.volume)
+    return;
+  settings_.volume = volume;
+  persistSettings();
+  emit volumeChanged();
+}
+
+void GameBridge::setResolution(const QString& resolution) {
+  const std::string wh = resolution.toStdString();
+  if (!isPresetResolution(wh) || wh == settings_.resolution)
+    return;  // только пресеты, свободный ввод не принимается
+  settings_.resolution = wh;
+  persistSettings();
+  emit resolutionChanged();
+}
+
+void GameBridge::setFullscreen(bool on) {
+  if (on == settings_.fullscreen)
+    return;
+  settings_.fullscreen = on;
+  persistSettings();
+  emit fullscreenChanged();
+}
+
+QString GameBridge::rescaleSounds() const {
+  return sounds::scaledDir(settings_.volume);
+}
+
+void GameBridge::persistSettings() {
+  // Та же финальная перезапись, что на конце партии; в tampered состояние
+  // файл не пишем (настройки тогда живут только до перезапуска).
+  if (!tampered_)
+    store::saveStats(stats_, settings_);
 }
 
 // ---------------- достижения ----------------
@@ -592,6 +652,6 @@ void GameBridge::recordFinishedGame(bool won) {
   rec.attempts = static_cast<int>(game_.history.size());
   rec.isoDate = nowIso();
   stats_.records.push_back(std::move(rec));
-  store::saveStats(stats_);  // запись только на финал партии, не на ход
+  store::saveStats(stats_, settings_);  // запись только на финал партии, не на ход
   emit statsChanged();
 }

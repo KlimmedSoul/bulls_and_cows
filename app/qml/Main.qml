@@ -5,8 +5,10 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
+    // 860×572 — пресет «Компактное» (дефолт настроек); реальные размер и
+    // fullscreen приходят из сейва в Component.onCompleted.
     width: 860
-    height: 620
+    height: 572
     minimumWidth: 400
     visible: true
     title: win.devilish ? qsTr("Быки и Коровы 👹") : qsTr("Быки и коровы")
@@ -43,7 +45,27 @@ ApplicationWindow {
 
     // путь к распакованным звукам — контекстное свойство, а синглтон их не
     // видит: прокидываем вручную (пустая строка — приложение молчит).
-    Component.onCompleted: AudioKit.soundsDir = soundsDir
+    Component.onCompleted: {
+        AudioKit.soundsDir = soundsDir
+        applyResolution()
+        if (bridge.fullscreen)
+            win.showFullScreen()
+    }
+
+    // Настройки из сейва применяем здесь: мост окно не видит (spec-pr-settings).
+    function applyResolution() {
+        const wh = bridge.resolution.split("x")
+        win.width = parseInt(wh[0], 10)
+        win.height = parseInt(wh[1], 10)
+    }
+    function applyFullscreen() {
+        if (bridge.fullscreen) {
+            win.showFullScreen()
+        } else {
+            win.showNormal()
+            applyResolution()  // на выход из full-screen — назад к выбранному пресету
+        }
+    }
     Material.accent: win.accent
     Material.background: devilish ? "#1A0508" : dark ? "#182136" : "#F5EEDF"
     Material.foreground: win.ink
@@ -57,7 +79,11 @@ ApplicationWindow {
             ToolButton {
                 text: "←"
                 font.pixelSize: 20
+                // на SettingsPage — своя «Назад» (возврат туда, откуда позвали,
+                // без reset идущей партии), глобальная кнопка не нужна
                 visible: stack.depth > 1
+                         && (!stack.currentItem
+                             || stack.currentItem.objectName !== "SettingsPage")
                 onClicked: {
                     // выход из идущей партии; reset сам по себе не «возврат на Home»
                     bridge.reset()
@@ -71,6 +97,14 @@ ApplicationWindow {
                 Layout.leftMargin: stack.depth > 1 ? 0 : 12
             }
             Item { Layout.fillWidth: true }
+            ToolButton {
+                objectName: "SettingsToggle"
+                text: "⚙"
+                font.pixelSize: 20
+                visible: !stack.currentItem
+                         || stack.currentItem.objectName !== "SettingsPage"
+                onClicked: stack.push("SettingsPage.qml")
+            }
             ToolButton {
                 objectName: "SoundToggle"
                 text: AudioKit.soundOn ? "🔊" : "⚪︎"
@@ -95,6 +129,14 @@ ApplicationWindow {
         popExit:   Transition { PropertyAnimation { property: "opacity"; from: 1; to: 0; duration: 150 } }
     }
 
+    // Громкость: aplay её не знает — после драга слайдера (дебаунс ~300 мс)
+    // перегенерируем scaled-копии wav и меняем каталог AudioKit'у.
+    Timer {
+        id: rescaleSounds
+        interval: 300
+        onTriggered: AudioKit.soundsDir = bridge.rescaleSounds()
+    }
+
     Connections {
         target: bridge
         function onPhaseChanged() {
@@ -117,5 +159,8 @@ ApplicationWindow {
                 stack.pop(null)
             }
         }
+        function onResolutionChanged() { applyResolution() }
+        function onFullscreenChanged() { applyFullscreen() }
+        function onVolumeChanged() { rescaleSounds.restart() }
     }
 }

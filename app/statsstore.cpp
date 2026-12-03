@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include <QtCore/QByteArray>
@@ -16,6 +17,8 @@
 #include <QtCore/QStandardPaths>
 
 namespace {
+
+using store::Settings;  // блок "settings" описан в statsstore.hpp (namespace store)
 
 // Константа подписи моста (см. честное ограничение в statsstore.hpp).
 constexpr char kKey[] = "bc-local-stats-key-2026";
@@ -48,7 +51,7 @@ void appendJsonString(const std::string& s, std::string& out) {
   out += '"';
 }
 
-std::string canonicalData(const bc::Stats& stats) {
+std::string canonicalData(const bc::Stats& stats, const Settings& settings) {
   // Порядок ключей достижений — по алфавиту (std::map), каноничность побайтовая.
   std::string out = "{\"achievements\":{";
   bool first = true;
@@ -83,7 +86,11 @@ std::string canonicalData(const bc::Stats& stats) {
     out += r.won ? "true" : "false";
     out += '}';
   }
-  out += "]}";
+  out += "],\"settings\":{\"fullscreen\":";
+  out += settings.fullscreen ? "true" : "false";
+  out += ",\"resolution\":";
+  appendJsonString(settings.resolution, out);
+  out += ",\"volume\":" + std::to_string(settings.volume) + "}}";
   return out;
 }
 
@@ -374,7 +381,45 @@ unsigned uintField(const Json& o, const std::string& key) {
   return static_cast<unsigned>(v->num);
 }
 
-bc::Stats parseStats(const std::string& dataRaw) {
+/// "WxH" — по 1..4 цифры с каждой стороны; всё остальное мусор.
+bool isResolutionStr(const std::string& s) {
+  const std::size_t x = s.find('x');
+  if (x == std::string::npos || x == 0 || x + 1 >= s.size())
+    return false;
+  const auto digits = [](std::string_view p) {
+    if (p.size() > 4)
+      return false;
+    for (const char c : p)
+      if (!std::isdigit(static_cast<unsigned char>(c)))
+        return false;
+    return true;
+  };
+  return digits(std::string_view(s).substr(0, x)) &&
+         digits(std::string_view(s).substr(x + 1));
+}
+
+/// Блок "settings": поле или отдельное поле мусорное — берём дефолт, а НЕ
+/// бросаем: старые сейвы обязаны грузиться без tampered, а подделка файла
+/// и так ловится.sig'ом до этого разбора.
+Settings parseSettings(const Json& root) {
+  Settings s;
+  const Json* st = root.find("settings");
+  if (!st || st->type != Json::Obj)
+    return s;
+  const Json* v = st->find("volume");
+  if (v && v->type == Json::Num && std::isfinite(v->num) &&
+      std::floor(v->num) == v->num && v->num >= 0.0 && v->num <= 100.0)
+    s.volume = static_cast<int>(v->num);
+  v = st->find("resolution");
+  if (v && v->type == Json::Str && isResolutionStr(v->str))
+    s.resolution = v->str;
+  v = st->find("fullscreen");
+  if (v && v->type == Json::Bool)
+    s.fullscreen = v->boolean;
+  return s;
+}
+
+bc::Stats parseStats(const std::string& dataRaw, Settings& settings) {
   Parser p(dataRaw);
   const Json root = p.parseValue();
   p.expectEnd();
@@ -404,6 +449,9 @@ bc::Stats parseStats(const std::string& dataRaw) {
     stats.counters.maxRoundAttempts = static_cast<int>(uintField(*cnt, "maxRoundAttempts"));
     stats.counters.totalAttempts = static_cast<int>(uintField(*cnt, "totalAttempts"));
   }
+  // Настройки появились после PR Settings: тот же старый файл без поля читается
+  // (дефолты), но в отличие от статистики мусор здесь тоже дефолт — см. parseSettings.
+  settings = parseSettings(root);
   for (const Json& r : recs->arr) {
     if (r.type != Json::Obj)
       throw std::runtime_error("json: bad record");
@@ -472,7 +520,7 @@ LoadResult loadStats() {
                           static_cast<qsizetype>(e.dataRaw.size()));
     if (hmacHex(data).toStdString() != e.sig)
       throw std::runtime_error("stats: bad signature");
-    r.stats = parseStats(e.dataRaw);
+    r.stats = parseStats(e.dataRaw, r.settings);
   } catch (const std::exception&) {
     r.stats = bc::Stats{};
     r.tampered = true;
@@ -480,8 +528,8 @@ LoadResult loadStats() {
   return r;
 }
 
-bool saveStats(const bc::Stats& stats) {
-  const std::string data = canonicalData(stats);
+bool saveStats(const bc::Stats& stats, const Settings& settings) {
+  const std::string data = canonicalData(stats, settings);
   const QByteArray dataBa(data.data(), static_cast<qsizetype>(data.size()));
   const std::string body = "{\"data\":" + data + ",\"sig\":\"" +
                            hmacHex(dataBa).toStdString() + "\"}";

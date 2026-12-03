@@ -10,8 +10,17 @@
 /// файла, не от целевого реверса (честное ограничение из ТЗ).
 namespace store {
 
+/// Настройки приложения в том же подписанном data-блоке (spec-pr-settings).
+/// Дефолты — они же ответ на отсутствие/мусор поля в файле.
+struct Settings {
+  int volume = 100;                       // 0..100
+  std::string resolution = "860x572";     // пресет окна "WxH"
+  bool fullscreen = false;
+};
+
 struct LoadResult {
   bc::Stats stats;
+  Settings settings;  // старые сейвы без блока "settings" — дефолты, НЕ tampered
   bool tampered = false;  // не сошёлся sig или битый json — данные НЕдействительны
 };
 
@@ -23,6 +32,7 @@ std::string statsFilePath();
 LoadResult loadStats();
 
 /// Перезапись подписанным конвертом (порядок полей канонический). false — IOError.
-bool saveStats(const bc::Stats& stats);
+/// Настройки пишутся всегда вместе со статистикой (один файл-конверт).
+bool saveStats(const bc::Stats& stats, const Settings& settings);
 
 }  // namespace store

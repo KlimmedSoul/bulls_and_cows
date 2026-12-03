@@ -300,7 +300,7 @@ Page {
         id: resetPop
         win: page.win
         heading: qsTr("Точно стереть статистику?")
-        bodyText: qsTr("Статистика, рекорды и история будут удалены.")
+        bodyText: qsTr("Статистика, рекорды и история будут удалены, настройки тоже.")
         yesText: qsTr("Сбросить")
         onAccepted: bridge.clearStats()
     }

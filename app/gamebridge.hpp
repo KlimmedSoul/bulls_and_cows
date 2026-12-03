@@ -13,6 +13,7 @@
 #include "core/match.hpp"
 #include "core/presets.hpp"
 #include "core/stats.hpp"
+#include "statsstore.hpp"
 
 /// Адаптер bc:: ядра для QML: игровой логики здесь нет, только вызовы ядра.
 /// secret() пуст, пока раунд/партия в игре, раскрыт в Won и Lost —
@@ -60,6 +61,12 @@ class GameBridge : public QObject {
   /// date ("" — не выдано).
   QVariantList achievementsList() const;
 
+  /// Настройки приложения (блок "settings" сейва). Мост их хранит и персистит,
+  /// к окну/AudioKit применяет Main.qml по сигналам — мост окно не видит.
+  int volume() const noexcept { return settings_.volume; }
+  QString resolution() const { return QString::fromStdString(settings_.resolution); }
+  bool fullscreen() const noexcept { return settings_.fullscreen; }
+
   Q_INVOKABLE void startGame(int len, bool repeat, int limit);
   /// Хот-сит: старт матча из Setup (cfg одинакова для обоих раундов).
   /// Фиксировано bc::kMatchRounds раунда, роли меняются; фаза MakerSecret.
@@ -86,7 +93,17 @@ class GameBridge : public QObject {
   Q_INVOKABLE void requestHint();
   Q_INVOKABLE void reset();
   /// Пустой подписанный файл, tampered=false — единственное «лекарство» пасхалки.
+  /// Чистит и настройки (дефолты, сигналы volume/resolution/fullscreen).
   Q_INVOKABLE void clearStats();
+
+  /// Настройки: валидация, запись в сейв сразу при изменении, сигнал применяющему.
+  Q_INVOKABLE void setVolume(int volume);
+  /// "WxH" только из списка пресетов — свободный ввод не принимается.
+  Q_INVOKABLE void setResolution(const QString& resolution);
+  Q_INVOKABLE void setFullscreen(bool on);
+  /// Смена громкости — перегенерация scaled-копий wav во temp (дебаунс держит
+  /// QML-таймер на драг слайдера). Каталог для AudioKit.soundsDir, "" — тишина.
+  Q_INVOKABLE QString rescaleSounds() const;
 
  signals:
   void phaseChanged();
@@ -114,6 +131,11 @@ class GameBridge : public QObject {
   /// Эмоция пастуха, int == bc::Emotion (enum экземпляром не отдаём — review #4);
   /// только соло-режим: в хот-сите загадывает человек, персонажа нет.
   void pastuhEmotion(int emotion);
+  /// Настройки изменились (применяющему — Main.qml: размер/fullscreen окна,
+  /// перегенерация звуков).
+  void volumeChanged();
+  void resolutionChanged();
+  void fullscreenChanged();
 
  private:
   Q_PROPERTY(Phase phase READ phase NOTIFY phaseChanged)
@@ -136,6 +158,9 @@ class GameBridge : public QObject {
   Q_PROPERTY(QVariantList hotseatScore READ hotseatScore NOTIFY hotseatChanged)
   Q_PROPERTY(bool matchOver READ matchOver NOTIFY hotseatChanged)
   Q_PROPERTY(QString roundResultText READ roundResultText NOTIFY hotseatChanged)
+  Q_PROPERTY(int volume READ volume NOTIFY volumeChanged)
+  Q_PROPERTY(QString resolution READ resolution NOTIFY resolutionChanged)
+  Q_PROPERTY(bool fullscreen READ fullscreen NOTIFY fullscreenChanged)
 
   static constexpr qsizetype kHistoryCap = 50;  // потолок списка в UI
 
@@ -155,6 +180,9 @@ class GameBridge : public QObject {
   void reportGameWon();
   /// Биты цифр, ставших быками на последней попытке (секрет + последний ход).
   unsigned lastAttemptBullDigits() const;
+  /// Перезапись сейва после изменения настроек; в tampered — файл не трогаем
+  /// (настройки тогда не пишутся, как и статистика).
+  void persistSettings();
 
   bc::GameState game_;  // единственный источник истории попыток
   bc::MatchState match_;  // данные матча — POD, живёт в мосте
@@ -166,5 +194,6 @@ class GameBridge : public QObject {
   bool hintUsed_ = false;  // однократность подсказки — здесь, GameState не распушается
   bc::Stats stats_;  // кэш хранилища: чтение раз на запуск, запись на финал;
                      // счётчики ачивок (stats_.counters) живут и сидируются здесь
+  store::Settings settings_;  // кэш блока "settings": пишем сразу при изменении
   bool tampered_ = false;
 };
