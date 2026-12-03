@@ -18,12 +18,13 @@ Page {
 
     function n(v) { return page.win && page.win.devilish ? page.win.doom : String(v) }
 
-    // индекс пресета под текущее bridge.resolution (иначе — компактный)
+    // индекс пресета под текущее bridge.resolution; вне списка — 1280×720
+    // (мост такие значения и так маппит на дефолт, индекс 1 — он же)
     function presetIdx() {
         for (let i = 0; i < resCombo.count; ++i)
             if (resCombo.model.get(i).key === bridge.resolution)
                 return i
-        return 0
+        return 1
     }
 
     Component.onCompleted: { if (!win) win = Window.window }
@@ -93,10 +94,11 @@ Page {
             Layout.fillWidth: true
             textRole: "label"
             model: ListModel {
-                ListElement { key: "860x572";   label: "Компактное 860×572";  w: 860;  h: 572 }
-                ListElement { key: "1024x700";  label: "Среднее 1024×700";    w: 1024; h: 700 }
-                ListElement { key: "1280x800";  label: "Большое 1280×800";    w: 1280; h: 800 }
-                ListElement { key: "1600x1000"; label: "Огромное 1600×1000";  w: 1600; h: 1000 }
+                ListElement { key: "1024x768";  label: "1024×768 (XGA)";         w: 1024; h: 768 }
+                ListElement { key: "1280x720";  label: "1280×720 (HD)";          w: 1280; h: 720 }
+                ListElement { key: "1366x768";  label: "1366×768 (HD)";          w: 1366; h: 768 }
+                ListElement { key: "1600x900";  label: "1600×900 (HD+)";         w: 1600; h: 900 }
+                ListElement { key: "1920x1080"; label: "1920×1080 (Full HD)";    w: 1920; h: 1080 }
             }
             currentIndex: page.presetIdx()
             onActivated: bridge.setResolution(resCombo.model.get(currentIndex).key)

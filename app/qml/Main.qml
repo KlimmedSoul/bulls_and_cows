@@ -5,10 +5,10 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    // 860×572 — пресет «Компактное» (дефолт настроек); реальные размер и
-    // fullscreen приходят из сейва в Component.onCompleted.
-    width: 860
-    height: 572
+    // 1280×720 (HD) — дефолтный пресет настроек; реальные размер и fullscreen
+    // приходят из сейва в Component.onCompleted (без сейва — те же значения).
+    width: 1280
+    height: 720
     minimumWidth: 400
     visible: true
     title: win.devilish ? qsTr("Быки и Коровы 👹") : qsTr("Быки и коровы")

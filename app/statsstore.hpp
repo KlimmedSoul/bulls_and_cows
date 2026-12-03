@@ -14,7 +14,7 @@ namespace store {
 /// Дефолты — они же ответ на отсутствие/мусор поля в файле.
 struct Settings {
   int volume = 100;                       // 0..100
-  std::string resolution = "860x572";     // пресет окна "WxH"
+  std::string resolution = "1280x720";    // пресет окна "WxH" (стандартные)
   bool fullscreen = false;
 };
 

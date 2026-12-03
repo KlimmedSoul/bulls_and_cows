@@ -37,9 +37,11 @@ bool hasCows(const std::vector<bc::Feedback>& history) {
   return false;
 }
 
-/// Пресеты разрешения окна; порядок и строки совпадают с моделью SettingsPage.qml.
-constexpr const char* const kResolutionPresets[] = {"860x572", "1024x700",
-                                                    "1280x800", "1600x1000"};
+/// Стандартные разрешения экрана (реш. заказчика 2026-12-03, PR #23); порядок и
+/// строки совпадают с моделью SettingsPage.qml, вне списка — молча дефолт.
+constexpr const char* const kResolutionPresets[] = {"1024x768", "1280x720",
+                                                    "1366x768", "1600x900",
+                                                    "1920x1080"};
 
 bool isPresetResolution(const std::string& wh) {
   for (const char* p : kResolutionPresets)
@@ -80,8 +82,9 @@ GameBridge::GameBridge(QObject* parent)
     // сброса (сброс чистит и её — следующая подделка выдаст заново, по ТЗ 08).
     grantAchievements(bc::onEvent(stats_.counters, bc::SaveTampered{}));
   } else if (!isPresetResolution(settings_.resolution)) {
-    // валидное, но не пресетное "WxH" (сейв более старой/ручной сборки) — компакт
-    settings_.resolution = "860x572";
+    // значение вне нового списка (например записанный раньше "860x572") — молча
+    // дефолт 1280x720 (ТЗ: сейф-значение вне списка пресетов маппится на дефолт)
+    settings_.resolution = "1280x720";
   }
 }
 
