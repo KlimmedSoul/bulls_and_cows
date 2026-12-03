@@ -141,9 +141,12 @@ Page {
 
             Item { Layout.preferredHeight: 12 }
 
-            // Строка вердикта: ширина явная от колонки (fillWidth), а не от
-            // implicit — иначе min>max конфликт с максимумом колонки даёт
-            // x-дрейф ±6 px при смене вердикта (и дёргает пастуха/облачко).
+            // Строка вердикта: равные фиксированные preferredWidth у меток —
+            // база распределения в RowLayout не должна зависеть от implicit
+            // (иначе при смене вердикта половины делятся пропорционально new
+            // implicit и центры меток/«·» ездят на десятки px). Габариты и
+            // позиции статичны при любом вердикте; длинный текст центрируется
+            // в своей половине и переполняет её симметрично в поля колонки.
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
@@ -157,10 +160,20 @@ Page {
                     font.bold: true
                     font.family: game.win.mono
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 190
                     Layout.minimumWidth: 0
                     horizontalAlignment: Text.AlignHCenter
                 }
-                Label { text: "·"; color: game.win.sub; font.pixelSize: 40 }
+                Label {
+                    text: "·"
+                    color: game.win.sub
+                    font.pixelSize: 40
+                    // разделитель — фиксированная ширина (не зависит от вердикта),
+                    // метки равные ⇒ «·» стоит ровно в центре колонки
+                    Layout.preferredWidth: implicitWidth
+                    Layout.minimumWidth: implicitWidth
+                    Layout.maximumWidth: implicitWidth
+                }
                 Label {
                     text: game.lastRow
                           ? game.win.num(game.lastRow.cows) + " "
@@ -171,6 +184,7 @@ Page {
                     font.bold: true
                     font.family: game.win.mono
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 190
                     Layout.minimumWidth: 0
                     horizontalAlignment: Text.AlignHCenter
                 }
