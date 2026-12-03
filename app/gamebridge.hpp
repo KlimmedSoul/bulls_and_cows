@@ -161,7 +161,7 @@ class GameBridge : public QObject {
   QString roundText_;  // итог раунда/матча для оверлея
   int attemptLimit_ = 0;
   bool hintUsed_ = false;  // однократность подсказки — здесь, GameState не распушается
-  bc::Stats stats_;        // кэш хранилища: чтение раз на запуск, запись на финал
-  bc::PlayerCounters counters_;  // счётчики достижений за сессию (не сохраняются)
+  bc::Stats stats_;  // кэш хранилища: чтение раз на запуск, запись на финал;
+                     // счётчики ачивок (stats_.counters) живут и сидируются здесь
   bool tampered_ = false;
 };

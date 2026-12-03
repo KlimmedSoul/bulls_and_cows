@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "core/achievements.hpp"
+
 namespace bc {
 
 /// Партия, доигранная до конца: plain-запись хранилища. Режим «solve» из
@@ -20,6 +22,7 @@ struct GameRecord {
 struct Stats {
   std::vector<GameRecord> records;
   std::map<std::string, std::string> achievements;  // id → дата выдачи "2026-12-03T14:33"
+  PlayerCounters counters;  // накопительные счётчики ачивок: персистятся, сид моста
 };
 
 /// Сводка для таба «Статистика».

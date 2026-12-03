@@ -60,7 +60,13 @@ std::string canonicalData(const bc::Stats& stats) {
     out += ':';
     appendJsonString(date, out);
   }
-  out += "},\"records\":[";
+  out += "},\"counters\":{\"digitBullMask\":" +
+         std::to_string(stats.counters.digitBullMask) +
+         ",\"maxRoundAttempts\":" +
+         std::to_string(static_cast<unsigned long long>(stats.counters.maxRoundAttempts)) +
+         ",\"totalAttempts\":" +
+         std::to_string(static_cast<unsigned long long>(stats.counters.totalAttempts)) +
+         "},\"records\":[";
   for (std::size_t i = 0; i < stats.records.size(); ++i) {
     const bc::GameRecord& r = stats.records[i];
     if (i > 0)
@@ -358,6 +364,16 @@ const std::string& strField(const Json& o, const std::string& key) {
   return v->str;
 }
 
+/// Счётчик — беззнаковое целое: строка/отрицательное/нечисловое то же,
+/// что и в records: tampered без падения (исключение ловит loadStats).
+unsigned uintField(const Json& o, const std::string& key) {
+  const Json* v = o.find(key);
+  if (!v || v->type != Json::Num || v->num < 0.0 || !std::isfinite(v->num) ||
+      std::floor(v->num) != v->num)
+    throw std::runtime_error("json: bad counter field");
+  return static_cast<unsigned>(v->num);
+}
+
 bc::Stats parseStats(const std::string& dataRaw) {
   Parser p(dataRaw);
   const Json root = p.parseValue();
@@ -377,6 +393,16 @@ bc::Stats parseStats(const std::string& dataRaw) {
         throw std::runtime_error("json: bad achievement field");
       stats.achievements[kv.first] = kv.second.str;
     }
+  }
+  // Счётчики появились после ревью PR #18: файл без поля — нули (читается);
+  // мусор в поле — та же судьба, что и в achievements.
+  const Json* cnt = root.find("counters");
+  if (cnt) {
+    if (cnt->type != Json::Obj)
+      throw std::runtime_error("json: bad counters");
+    stats.counters.digitBullMask = uintField(*cnt, "digitBullMask");
+    stats.counters.maxRoundAttempts = static_cast<int>(uintField(*cnt, "maxRoundAttempts"));
+    stats.counters.totalAttempts = static_cast<int>(uintField(*cnt, "totalAttempts"));
   }
   for (const Json& r : recs->arr) {
     if (r.type != Json::Obj)

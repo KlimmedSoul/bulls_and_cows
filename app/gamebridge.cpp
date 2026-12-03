@@ -54,7 +54,8 @@ QString attemptsWord(int n) {
 
 GameBridge::GameBridge(QObject* parent)
     : QObject(parent), rng_(std::random_device{}()) {
-  // Чтение хранилища — ровно один раз на запуск (дальше только запись на финал).
+  // Чтение хранилища — ровно один раз на запуск (дальше только запись на финал);
+  // вместе со статистикой сеются и счётчики ачивок (stats_.counters).
   const store::LoadResult saved = store::loadStats();
   stats_ = std::move(saved.stats);
   tampered_ = saved.tampered;
@@ -62,7 +63,7 @@ GameBridge::GameBridge(QObject* parent)
     // №6 «Куда я попал»: выдача сразу при детекте подделки. До clearStats файл
     // не лечится, так что факт живёт в кэше и на диск попадёт только после
     // сброса (сброс чистит и её — следующая подделка выдаст заново, по ТЗ 08).
-    grantAchievements(bc::onEvent(counters_, bc::SaveTampered{}));
+    grantAchievements(bc::onEvent(stats_.counters, bc::SaveTampered{}));
   }
 }
 
@@ -231,7 +232,7 @@ void GameBridge::finishHotseatRound(bool solved) {
     // раунд достаётся, если соперник не угадал. 2:0 — соперник не угадал ничего.
     const int loser = out.winner == 0 ? 1 : 0;
     const bc::MatchWon ev{match_.guessed[out.winner] + (match_.guessed[loser] ? 0 : 1)};
-    grantAchievements(bc::onEvent(counters_, ev));
+    grantAchievements(bc::onEvent(stats_.counters, ev));
   }
 
   const QString p1 = tr("Игрок 1");
@@ -491,7 +492,7 @@ QVariantList GameBridge::recordsList() const {
 }
 
 void GameBridge::clearStats() {
-  stats_ = bc::Stats{};  // «Сбросить прогресс» чистит и достижения (ТЗ 08)
+  stats_ = bc::Stats{};  // «Сбросить прогресс» чистит достижения и счётчики (ТЗ 08 + review #18)
   store::saveStats(stats_);  // чистый подписанный файл
   if (tampered_) {
     tampered_ = false;
@@ -509,13 +510,13 @@ void GameBridge::reportAttempt(bc::EventMode mode) {
   ev.bulls = last.score.bulls;
   ev.mode = mode;
   ev.digitBulls = lastAttemptBullDigits();
-  ++counters_.totalAttempts;  // try_harder — все режимы
+  ++stats_.counters.totalAttempts;  // try_harder — все режимы
   if (mode == bc::EventMode::Single) {
     // марафон считается только по одиночным партиям (ТЗ 08, №7)
-    counters_.maxRoundAttempts = std::max(counters_.maxRoundAttempts, attemptsUsed());
+    stats_.counters.maxRoundAttempts = std::max(stats_.counters.maxRoundAttempts, attemptsUsed());
   }
-  counters_.digitBullMask |= ev.digitBulls;
-  grantAchievements(bc::onEvent(counters_, ev));
+  stats_.counters.digitBullMask |= ev.digitBulls;
+  grantAchievements(bc::onEvent(stats_.counters, ev));
 }
 
 void GameBridge::reportGameWon() {
@@ -526,7 +527,7 @@ void GameBridge::reportGameWon() {
   const int preset = bc::presetForSettings(game_.config, attemptLimit_);
   ev.presetId = preset >= 0 ? bc::presetByIdx(preset).nameId : "";
   ev.anyCows = hasCows(game_.history);
-  grantAchievements(bc::onEvent(counters_, ev));
+  grantAchievements(bc::onEvent(stats_.counters, ev));
 }
 
 void GameBridge::grantAchievements(const std::vector<bc::AchievementId>& ids) {
