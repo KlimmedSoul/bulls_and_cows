@@ -144,6 +144,9 @@ Page {
                     objectName: "Pastuh"
                     visible: !game.hotseat
                     win: game.win
+                    // 16 px сверху — облачко (высота до 27 + зазор 2) целиком
+                    // в кадре: y_top = 16(стр.) + 16(отступ) − 2 − 27 = 3 ≥ 0.
+                    Layout.topMargin: 16
                     Layout.preferredWidth: 72
                     Layout.preferredHeight: 72
                 }
