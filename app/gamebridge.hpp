@@ -111,6 +111,9 @@ class GameBridge : public QObject {
   void achievementUnlocked(const QString& id, const QString& title);
   /// Кэш фактов выдачи изменился (тайбы таба «Награды»).
   void achievementsChanged();
+  /// Эмоция пастуха, int == bc::Emotion (enum экземпляром не отдаём — review #4);
+  /// только соло-режим: в хот-сите загадывает человек, персонажа нет.
+  void pastuhEmotion(int emotion);
 
  private:
   Q_PROPERTY(Phase phase READ phase NOTIFY phaseChanged)

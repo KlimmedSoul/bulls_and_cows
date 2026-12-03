@@ -21,7 +21,8 @@ add_library(bc_core STATIC
   src/core/presets.cpp
   src/core/hint.cpp
   src/core/stats.cpp
-  src/core/achievements.cpp)
+  src/core/achievements.cpp
+  src/core/pastuh.cpp)
 
 target_include_directories(bc_core
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)

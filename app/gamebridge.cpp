@@ -9,6 +9,7 @@
 #include <QtCore/QVariantMap>
 
 #include "core/hint.hpp"
+#include "core/pastuh.hpp"
 #include "statsstore.hpp"
 
 namespace {
@@ -390,6 +391,9 @@ void GameBridge::submitGuess(const QString& guess) {
   }
   emit historyChanged();
   reportAttempt(bc::EventMode::Single);
+  // Морда пастуха на вердикт: вердикт уже в game_.history, не дублируем.
+  const bc::Score& s = game_.history.back().score;
+  emit pastuhEmotion(static_cast<int>(bc::reactTo(s.bulls, s.cows)));
 
   if (bc::isFinished(game_)) {
     phase_ = Won;
@@ -399,6 +403,7 @@ void GameBridge::submitGuess(const QString& guess) {
     phase_ = Lost;
   }
   if (phase_ != Playing) {
+    emit pastuhEmotion(static_cast<int>(bc::reactTo(phase_ == Won)));
     if (phase_ == Won)
       reportGameWon();
     recordFinishedGame(phase_ == Won);

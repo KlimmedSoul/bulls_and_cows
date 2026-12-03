@@ -71,14 +71,20 @@ Page {
                             .arg(game.win.num(digit)).arg(game.win.num(position))
         }
         function onPhaseChanged() {
-            if (bridge.phase === GameBridge.Playing)
+            if (bridge.phase === GameBridge.Playing) {
                 hintText.text = ""
-            else if (bridge.phase === GameBridge.Won)
+                pastuh.resetFace()
+                pastuh.pinned = false
+            } else if (bridge.phase === GameBridge.Won) {
                 AudioKit.playWin()   // финал партии (одиночной или раунда хот-сита)
-            else if (bridge.phase === GameBridge.Lost)
+                pastuh.pinned = true  // итог: морда и облачко остаются
+            } else if (bridge.phase === GameBridge.Lost) {
                 AudioKit.playLose()
+                pastuh.pinned = true
+            }
             game.bannerCollapsed = false
         }
+        function onPastuhEmotion(emotion) { pastuh.react(emotion) }
         function onAchievementUnlocked(achId, title) {
             AudioKit.playAchievement()
             achToast.add(title)
@@ -130,6 +136,16 @@ Page {
                     to: bridge.attemptLimit
                     value: bridge.attemptsUsed
                     Behavior on value { NumberAnimation { duration: 200 } }
+                }
+                // Пастух — ИИ-загадчик: справа от счётчика попыток, над
+                // историей. В хот-сите загадывает человек — персонажа нет.
+                Pastuh {
+                    id: pastuh
+                    objectName: "Pastuh"
+                    visible: !game.hotseat
+                    win: game.win
+                    Layout.preferredWidth: 72
+                    Layout.preferredHeight: 72
                 }
             }
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+  <!-- Пастух, морда Doubtful (сомневается: К>0, Б=0). Палитра — как в pastuh.svg. -->
+  <rect x="56" y="12" width="4" height="58" rx="2" fill="#8B7D63"/>
+  <circle cx="58" cy="10" r="4.5" fill="#8B7D63"/>
+  <path d="M13 72 Q13 47 28 44 Q43 47 43 72 Z" fill="#8B7D63"/>
+  <rect x="36" y="47" width="21" height="5" rx="2.5" fill="#8B7D63"/>
+  <path d="M17 41 Q28 37 39 41 L37 49 Q28 45.5 19 49 Z" fill="#2080B8"/>
+  <circle cx="28" cy="31" r="11" fill="#B8821C"/>
+  <path d="M15 21 Q15 6 28 6 Q41 6 41 21 Z" fill="#8B7D63"/>
+  <ellipse cx="28" cy="21" rx="17" ry="4.5" fill="#8B7D63"/>
+  <rect x="20.5" y="25" width="7" height="1.7" rx="0.85" fill="#1D75A8" transform="rotate(-14 24 25.85)"/>
+  <circle cx="24" cy="29.5" r="1.4" fill="#1D75A8"/>
+  <circle cx="32" cy="29.5" r="1.4" fill="#1D75A8"/>
+  <path d="M23 36 Q25.5 34.2 28 36 Q30.5 37.8 33 36 L33 37.3 Q30.5 39.1 28 37.3 Q25.5 35.5 23 37.3 Z" fill="#1D75A8"/>
+</svg>

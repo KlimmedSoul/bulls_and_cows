@@ -17,6 +17,9 @@ target_link_libraries(bulls_and_cows PRIVATE bc_core Qt6::Quick Qt6::QuickContro
 # синглтон.
 set_source_files_properties(qml/AudioKit.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
+# PlayfulLines — таблица реплик пастуха, тоже синглтон (общий lastIndex на сессию).
+set_source_files_properties(qml/PlayfulLines.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
 # OUTPUT_DIRECTORY уводит служебную директорию модуля (qmldir/qmltypes) из
 # app/ — иначе она коллидирует с одноимённым исполняемым файлом.
 qt_add_qml_module(bulls_and_cows
@@ -26,7 +29,10 @@ qt_add_qml_module(bulls_and_cows
   QML_FILES qml/Main.qml qml/Home.qml qml/ModeCard.qml qml/SetupPage.qml qml/GamePage.qml
             qml/ProgressPage.qml qml/ConfirmPopup.qml qml/HotseatSecretPage.qml qml/VeilPage.qml
             qml/AchievementToast.qml qml/AudioKit.qml
+            qml/PlayfulLines.qml qml/Pastuh.qml qml/PastuhBubble.qml
   RESOURCES qml/assets/logo.svg qml/assets/logo_dark.svg
+            qml/assets/pastuh.svg qml/assets/pastuh_gloating.svg qml/assets/pastuh_doubtful.svg
+            qml/assets/pastuh_angry.svg qml/assets/pastuh_crying.svg qml/assets/pastuh_mocking.svg
             qml/assets/sounds/click.wav qml/assets/sounds/win.wav
             qml/assets/sounds/lose.wav qml/assets/sounds/achievement.wav)
 
