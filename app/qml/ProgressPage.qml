@@ -239,8 +239,8 @@ Page {
             }
 
             // --- Награды ---
-            // Тайбы по порядку таблицы достижений (08); получено — цветной,
-            // нет — серый с условием. Цвета — токены темы, обе темы.
+            // Тайлы по порядку таблицы достижений (08); получено — цветной,
+            // нет — серый секрет «???????». Цвета — токены темы, обе темы.
             Item {
                 GridView {
                     objectName: "AchievementsGrid"
@@ -266,7 +266,9 @@ Page {
                             anchors.margins: 10
                             spacing: 2
                             Label {
-                                text: (modelData.date !== "" ? "🏆 " : "🔒 ") + modelData.title
+                                // не выданная ачивка — секрет: вместо названия «???????»
+                                text: modelData.date !== "" ? "🏆 " + modelData.title
+                                                            : "🔒 ???????"
                                 color: modelData.date !== "" ? page.cSuccess : page.cSub
                                 font.pixelSize: 14
                                 font.bold: true
@@ -274,9 +276,9 @@ Page {
                                 Layout.fillWidth: true
                             }
                             Label {
-                                // выданное показываем датой, не выданное — условие
+                                // выданное показываем датой, не выданное — секрет-заглушка
                                 text: modelData.date !== "" ? page.fmtDate(modelData.date)
-                                                            : modelData.desc
+                                                            : "???????"
                                 color: page.cSub
                                 font.pixelSize: 11
                                 wrapMode: Text.WordWrap
