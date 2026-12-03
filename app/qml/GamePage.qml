@@ -141,8 +141,11 @@ Page {
 
             Item { Layout.preferredHeight: 12 }
 
+            // Строка вердикта: ширина явная от колонки (fillWidth), а не от
+            // implicit — иначе min>max конфликт с максимумом колонки даёт
+            // x-дрейф ±6 px при смене вердикта (и дёргает пастуха/облачко).
             RowLayout {
-                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
                 spacing: 10
                 Label {
                     text: game.lastRow
@@ -153,6 +156,9 @@ Page {
                     font.pixelSize: 40
                     font.bold: true
                     font.family: game.win.mono
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    horizontalAlignment: Text.AlignHCenter
                 }
                 Label { text: "·"; color: game.win.sub; font.pixelSize: 40 }
                 Label {
@@ -164,6 +170,9 @@ Page {
                     font.pixelSize: 40
                     font.bold: true
                     font.family: game.win.mono
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    horizontalAlignment: Text.AlignHCenter
                 }
             }
 

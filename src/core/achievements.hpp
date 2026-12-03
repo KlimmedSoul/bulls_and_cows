@@ -20,8 +20,8 @@ const AchievementDef* achievements() noexcept;
 
 std::size_t achievementCount() noexcept;
 
-/// Счётчики за сессию; обновляет их вызывающий (мост), onEvent читает уже
-/// с учётом текущего события.
+/// Накопительные счётчики: персистятся в сейве (PR #18), обновляет их
+/// вызывающий (мост), onEvent читает уже с учётом текущего события.
 struct PlayerCounters {
   int totalAttempts = 0;      // попытки во всех режимах
   int maxRoundAttempts = 0;   // максимум попыток в одной партии режима A

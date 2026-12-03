@@ -27,6 +27,9 @@ Page {
     readonly property var history: bridge.historyList
     readonly property var achievements: bridge.achievementsList
 
+    // секретная заглушка тайла до получения (название и условие — одна на оба поля)
+    readonly property string hiddenLabel: "???????"
+
     // все числа на экране под дьявольским режимом — 66666666
     function n(v) { return page.win && page.win.devilish ? page.win.doom : String(v) }
 
@@ -266,9 +269,9 @@ Page {
                             anchors.margins: 10
                             spacing: 2
                             Label {
-                                // не выданная ачивка — секрет: вместо названия «???????»
+                                // не выданная ачивка — секрет: вместо названия hiddenLabel
                                 text: modelData.date !== "" ? "🏆 " + modelData.title
-                                                            : "🔒 ???????"
+                                                            : "🔒 " + page.hiddenLabel
                                 color: modelData.date !== "" ? page.cSuccess : page.cSub
                                 font.pixelSize: 14
                                 font.bold: true
@@ -278,7 +281,7 @@ Page {
                             Label {
                                 // выданное показываем датой, не выданное — секрет-заглушка
                                 text: modelData.date !== "" ? page.fmtDate(modelData.date)
-                                                            : "???????"
+                                                            : page.hiddenLabel
                                 color: page.cSub
                                 font.pixelSize: 11
                                 wrapMode: Text.WordWrap
