@@ -73,9 +73,16 @@ Page {
         function onPhaseChanged() {
             if (bridge.phase === GameBridge.Playing)
                 hintText.text = ""
+            else if (bridge.phase === GameBridge.Won)
+                AudioKit.playWin()   // финал партии (одиночной или раунда хот-сита)
+            else if (bridge.phase === GameBridge.Lost)
+                AudioKit.playLose()
             game.bannerCollapsed = false
         }
-        function onAchievementUnlocked(achId, title) { achToast.add(title) }
+        function onAchievementUnlocked(achId, title) {
+            AudioKit.playAchievement()
+            achToast.add(title)
+        }
     }
 
     // Тост награды — поверх всего на GamePage (06-попапы, очередь до 2).
@@ -241,6 +248,7 @@ Page {
                     highlighted: true
                     enabled: guessField.text.length === bridge.length
                     onClicked: {
+                        AudioKit.playClick()
                         errText.text = ""
                         if (game.hotseat)
                             bridge.submitVerdict(guessField.text,
@@ -323,10 +331,18 @@ Page {
                     model: rows
                     onCountChanged: positionViewAtEnd()
                     add: Transition {
-                        PropertyAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
+                        // M1 + полировка PR «Звук»: Fade+Shift 120 мс.
+                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 }
                     }
                     delegate: Rectangle {
+                        id: row
                         required property var model
+                        // Shift — через Translate: y делегата принадлежит ListView,
+                        // анимировать его значит воевать с раскладкой.
+                        property real appearShift: 8
+                        Behavior on appearShift { NumberAnimation { duration: 120 } }
+                        transform: Translate { y: row.appearShift }
+                        Component.onCompleted: row.appearShift = 0
                         width: historyView.width
                         height: 40
                         radius: 10

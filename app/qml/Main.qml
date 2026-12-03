@@ -40,6 +40,10 @@ ApplicationWindow {
 
     // единственная точка темо-переключения: Material.* токены
     Material.theme: dark || devilish ? Material.Dark : Material.Light
+
+    // путь к распакованным звукам — контекстное свойство, а синглтон их не
+    // видит: прокидываем вручную (пустая строка — приложение молчит).
+    Component.onCompleted: AudioKit.soundsDir = soundsDir
     Material.accent: win.accent
     Material.background: devilish ? "#1A0508" : dark ? "#182136" : "#F5EEDF"
     Material.foreground: win.ink
@@ -67,6 +71,12 @@ ApplicationWindow {
                 Layout.leftMargin: stack.depth > 1 ? 0 : 12
             }
             Item { Layout.fillWidth: true }
+            ToolButton {
+                objectName: "SoundToggle"
+                text: AudioKit.soundOn ? "🔊" : "⚪︎"
+                font.pixelSize: 20
+                onClicked: AudioKit.soundOn = !AudioKit.soundOn
+            }
             ToolButton {
                 text: win.dark ? "☀" : "☾"
                 font.pixelSize: 20
