@@ -6,8 +6,8 @@ Item {
     id: pastuh
 
     property var win: null
-    implicitWidth: 72
-    implicitHeight: 72
+    implicitWidth: 150
+    implicitHeight: 150
 
     // -1 — до первой реакции (нейтральная морда)
     property int emotion: -1
@@ -45,8 +45,8 @@ Item {
         id: face
         anchors.fill: parent
         source: "assets/pastuh" + (pastuh.emotion >= 0 ? "_" + pastuh.faces[pastuh.emotion] : "") + ".svg"
-        sourceSize.width: 72
-        sourceSize.height: 72
+        sourceSize.width: 150
+        sourceSize.height: 150
         fillMode: Image.PreserveAspectFit
         smooth: true
     }
@@ -56,8 +56,12 @@ Item {
         win: pastuh.win
         text: pastuh.line
         shown: pastuh.bubbleShown
-        anchors.right: face.right
-        anchors.bottom: face.top
-        anchors.bottomMargin: 2
+        // Крупный пастух: облачко справа-сверху от морды (голова занимает
+        // x≈35..89 из 150) — целиком в левой колонке: x = 122..170,
+        // y = 6..35 относительно персонажа.
+        anchors.left: face.right
+        anchors.leftMargin: -28
+        anchors.top: face.top
+        anchors.topMargin: 6
     }
 }

@@ -46,14 +46,15 @@ Item {
             font.pixelSize: 12
         }
 
-        // хвостик к пастуху — повёрнутый квадрат, перекрывает нижнюю грань
+        // хвостик к пастуху — повёрнутый квадрат у левого края (облачко
+        // стоит справа от морды), перекрывает нижнюю грань
         Rectangle {
             width: 10
             height: 10
             rotation: 45
             color: card.color
-            anchors.right: parent.right
-            anchors.rightMargin: 10
+            anchors.left: parent.left
+            anchors.leftMargin: 10
             anchors.bottom: parent.bottom
             anchors.bottomMargin: -4
         }

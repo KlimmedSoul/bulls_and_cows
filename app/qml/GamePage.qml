@@ -137,19 +137,6 @@ Page {
                     value: bridge.attemptsUsed
                     Behavior on value { NumberAnimation { duration: 200 } }
                 }
-                // Пастух — ИИ-загадчик: справа от счётчика попыток, над
-                // историей. В хот-сите загадывает человек — персонажа нет.
-                Pastuh {
-                    id: pastuh
-                    objectName: "Pastuh"
-                    visible: !game.hotseat
-                    win: game.win
-                    // 16 px сверху — облачко (высота до 27 + зазор 2) целиком
-                    // в кадре: y_top = 16(стр.) + 16(отступ) − 2 − 27 = 3 ≥ 0.
-                    Layout.topMargin: 16
-                    Layout.preferredWidth: 72
-                    Layout.preferredHeight: 72
-                }
             }
 
             Item { Layout.preferredHeight: 12 }
@@ -178,6 +165,22 @@ Page {
                     font.bold: true
                     font.family: game.win.mono
                 }
+            }
+
+            // Пастух — ИИ-загадчик: под строкой вердикта, крупный 150 px
+            // (решение заказчика 2026-12-03): в левой колонке под вердиктом
+            // постоянно свободное место (fillHeight-резинка), 150 из него
+            // оставляет запас ~85 px на подсказку/ошибку/мелкое окно.
+            // Облачко — справа-сверху от морды. В хот-сите загадывает
+            // человек — персонажа нет.
+            Pastuh {
+                id: pastuh
+                objectName: "Pastuh"
+                visible: !game.hotseat
+                win: game.win
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 150
+                Layout.preferredHeight: 150
             }
 
             Item { Layout.fillHeight: true }
