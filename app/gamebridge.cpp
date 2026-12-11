@@ -69,11 +69,9 @@ QString attemptsWord(int n) {
 
 GameBridge::GameBridge(QObject* parent)
     : QObject(parent), rng_(std::random_device{}()) {
-  // Чтение хранилища — ровно один раз на запуск (дальше только запись на финал);
-  // вместе со статистикой сеются и счётчики ачивок (stats_.counters).
-  const store::LoadResult saved = store::loadStats();
+  store::LoadResult saved = store::loadStats();
   stats_ = std::move(saved.stats);
-  settings_ = saved.settings;
+  settings_ = std::move(saved.settings);
   tampered_ = saved.tampered;
   if (tampered_) {
     settings_ = store::Settings{};  // из подделанного сейва настройки не применяем
@@ -121,42 +119,43 @@ QVariantList GameBridge::hotseatScore() const {
   return out;
 }
 
-QString GameBridge::sequenceError(const QString& seq) const {
-  const int len = game_.config.length;
-  if (seq.size() != len) {
-    return tr("Введите %1 цифр").arg(len);
+QString GameBridge::configError(const bc::GameConfig& config) const {
+  if (bc::isValidGameConfig(config)) {
+    return {};
   }
-  if (!std::all_of(seq.cbegin(), seq.cend(),
-                   [](QChar c) { return c >= u'0' && c <= u'9'; })) {
-    return tr("Используйте только цифры");
+  if (config.attemptLimit < 0) {
+    return tr("Лимит попыток не может быть отрицательным");
   }
-  if (!game_.config.allowRepeat) {
-    for (int i = 0; i < len; ++i) {
-      if (seq.indexOf(seq.at(i), i + 1) != -1) {
-        return tr("Цифры не должны повторяться");
-      }
-    }
+  return tr("Длина числа — от 2 до 10");
+}
+
+QString GameBridge::sequenceError(const std::string& sequence) const {
+  switch (bc::checkSequence(sequence, game_.config)) {
+    case bc::SequenceError::None:
+      return {};
+    case bc::SequenceError::WrongLength:
+      return tr("Введите %1 цифр").arg(game_.config.length);
+    case bc::SequenceError::NonDigit:
+      return tr("Используйте только цифры");
+    case bc::SequenceError::RepeatedDigit:
+      return tr("Цифры не должны повторяться");
   }
-  return QString();
+  return {};
 }
 
 void GameBridge::startMatch(int len, bool repeat, int limit) {
-  const bc::GameConfig cfg{len, repeat};
-  if (!bc::isValidGameConfig(cfg)) {
-    emit errorOccurred(tr("Длина числа — от 2 до 10"));
-    return;
-  }
-  if (limit < 0) {
-    emit errorOccurred(tr("Лимит попыток не может быть отрицательным"));
+  const bc::GameConfig config{len, repeat, limit};
+  const QString error = configError(config);
+  if (!error.isEmpty()) {
+    emit errorOccurred(error);
     return;
   }
 
-  const bc::GameConfig old = game_.config;
+  const bc::GameConfig oldConfig = game_.config;
   const bool hadHistory = !game_.history.empty();
-  match_ = bc::startMatch(bc::RoundConfig{len, repeat, limit});
+  match_ = bc::MatchState{};
   roundText_.clear();
-  game_ = bc::GameState{};
-  game_.config = cfg;
+  game_ = bc::GameState{config, {}, {}};
   if (hintUsed_) {
     hintUsed_ = false;
     emit hintUsedChanged();
@@ -165,14 +164,13 @@ void GameBridge::startMatch(int len, bool repeat, int limit) {
     mode_ = Hotseat;
     emit modeChanged();
   }
-  if (cfg.length != old.length) {
+  if (config.length != oldConfig.length) {
     emit lengthChanged();
   }
-  if (cfg.allowRepeat != old.allowRepeat) {
+  if (config.allowRepeat != oldConfig.allowRepeat) {
     emit allowRepeatChanged();
   }
-  if (attemptLimit_ != limit) {
-    attemptLimit_ = limit;
+  if (config.attemptLimit != oldConfig.attemptLimit) {
     emit attemptLimitChanged();
   }
   if (hadHistory) {
@@ -188,13 +186,14 @@ void GameBridge::submitSecret(const QString& secret) {
     emit errorOccurred(tr("Секрет сейчас не вводят"));
     return;
   }
-  const QString error = sequenceError(secret);
+  const std::string sequence = secret.toLatin1().toStdString();
+  const QString error = sequenceError(sequence);
   if (!error.isEmpty()) {
     emit errorOccurred(error);
     return;
   }
   try {
-    game_ = bc::createGame(game_.config, rng_, secret.toStdString());
+    game_ = bc::createGame(game_.config, rng_, sequence);
   } catch (const std::invalid_argument& e) {
     emit errorOccurred(QString::fromUtf8(e.what()));
     return;
@@ -218,42 +217,45 @@ void GameBridge::submitVerdict(const QString& guess, int bulls, int cows) {
     emit errorOccurred(tr("Раунд двух игроков не идёт"));
     return;
   }
-  const QString error = sequenceError(guess);
+  const std::string sequence = guess.toLatin1().toStdString();
+  const QString error = sequenceError(sequence);
   if (!error.isEmpty()) {
     emit errorOccurred(error);
     return;
   }
   // Вердикт судьи-человека: за рамками игры — за пределами длины.
   const int len = game_.config.length;
-  if (bulls < 0 || cows < 0 || bulls > len || bulls + cows > len) {
+  if (bulls < 0 || cows < 0 || bulls > len || cows > len - bulls) {
     emit errorOccurred(tr("Вердикт не может быть больше %1 цифр").arg(len));
     return;
   }
   // Единственное место, где вердикт НЕ считает приложение (решение заказчика):
   // судит второй игрок, секрет для пересчёка не раскрываем и не трогаем.
-  game_.history.push_back(bc::Feedback{guess.toStdString(), bc::Score{bulls, cows}});
+  game_.history.push_back(bc::Feedback{sequence, bc::Score{bulls, cows}});
   emit historyChanged();
   reportAttempt(bc::EventMode::Hotseat);
 
-  const bool solved = bulls == len;
-  if (solved || (attemptLimit_ > 0 &&
-                 game_.history.size() >= static_cast<std::size_t>(attemptLimit_))) {
-    finishHotseatRound(solved);
+  const bc::GameResult result = bc::gameResult(game_);
+  if (result != bc::GameResult::InProgress) {
+    finishHotseatRound(result == bc::GameResult::Won);
   }
 }
 
 void GameBridge::finishHotseatRound(bool solved) {
   const int guesser = bc::turnIndex(bc::otherTurn(match_.maker));
   const int attempts = attemptsUsed();
-  const bc::RoundOutcome out = bc::finishRound(match_, solved, attempts);
-  if (solved)
+  const bc::RoundOutcome outcome = bc::finishRound(match_, solved, attempts);
+  const bool matchOver = bc::matchFinished(match_);
+  if (solved) {
     reportGameWon();
-  if (bc::matchFinished(match_) && out.winner >= 0) {
+  }
+  if (matchOver && outcome.winner >= 0) {
     // Счёт по раундам: раунд берёт отгадывающий, угадав свой секрет; чужой
     // раунд достаётся, если соперник не угадал. 2:0 — соперник не угадал ничего.
-    const int loser = out.winner == 0 ? 1 : 0;
-    const bc::MatchWon ev{match_.guessed[out.winner] + (match_.guessed[loser] ? 0 : 1)};
-    grantAchievements(bc::onEvent(stats_.counters, ev));
+    const int loser = outcome.winner == 0 ? 1 : 0;
+    const bc::MatchWon event{
+        match_.guessed[outcome.winner] + (match_.guessed[loser] ? 0 : 1)};
+    grantAchievements(bc::onEvent(stats_.counters, event));
   }
 
   const QString p1 = tr("Игрок 1");
@@ -262,7 +264,7 @@ void GameBridge::finishHotseatRound(bool solved) {
   const QString p1gen = tr("Игрока 1");
   const QString p2gen = tr("Игрока 2");
   QString text;
-  if (out.result == bc::RoundResult::OpponentPending) {
+  if (outcome.result == bc::RoundResult::OpponentPending) {
     const QString what = solved
                              ? tr("%1 угадал за %2 %3")
                                    .arg(guesser == 0 ? p1 : p2, QString::number(attempts),
@@ -273,19 +275,19 @@ void GameBridge::finishHotseatRound(bool solved) {
     text = tr("%1. Теперь %2 загадывает, а %3 отгадывает.")
                .arg(what, bc::turnIndex(match_.maker) == 0 ? p1 : p2,
                     bc::turnIndex(match_.maker) == 0 ? p2 : p1);
-  } else if (out.result == bc::RoundResult::FewerAttempts) {
+  } else if (outcome.result == bc::RoundResult::FewerAttempts) {
     text = tr("%1 угадал за %2 %3, %4 — за %5 %6. Матч за %7: меньше попыток.")
-               .arg(out.winner == 0 ? p1 : p2)
-               .arg(match_.attempts[out.winner])
-               .arg(attemptsWord(match_.attempts[out.winner]))
-               .arg(out.winner == 0 ? p2 : p1)
-               .arg(match_.attempts[1 - out.winner])
-               .arg(attemptsWord(match_.attempts[1 - out.winner]))
-               .arg(out.winner == 0 ? p1gen : p2gen);
-  } else if (out.result == bc::RoundResult::OpponentMissed) {
+               .arg(outcome.winner == 0 ? p1 : p2)
+               .arg(match_.attempts[outcome.winner])
+               .arg(attemptsWord(match_.attempts[outcome.winner]))
+               .arg(outcome.winner == 0 ? p2 : p1)
+               .arg(match_.attempts[1 - outcome.winner])
+               .arg(attemptsWord(match_.attempts[1 - outcome.winner]))
+               .arg(outcome.winner == 0 ? p1gen : p2gen);
+  } else if (outcome.result == bc::RoundResult::OpponentMissed) {
     text = tr("%1 угадал, %2 не успел. Матч за %3.")
-               .arg(out.winner == 0 ? p1 : p2, out.winner == 0 ? p2 : p1,
-                    out.winner == 0 ? p1gen : p2gen);
+               .arg(outcome.winner == 0 ? p1 : p2, outcome.winner == 0 ? p2 : p1,
+                    outcome.winner == 0 ? p1gen : p2gen);
   } else if (match_.guessed[0]) {  // оба угадали одинаково
     text = tr("Оба угадали за %1 %2 — ничья.")
                .arg(match_.attempts[0])
@@ -296,9 +298,12 @@ void GameBridge::finishHotseatRound(bool solved) {
   roundText_ = text;
 
   phase_ = solved ? Won : Lost;  // конец раунда: оверлей счёта поверх GamePage
+  if (matchOver) {
+    saveProgress();
+  }
   emit hotseatChanged();
   emit phaseChanged();
-  emit roundEnded(out.winner, text);
+  emit roundEnded(outcome.winner, text);
 }
 
 void GameBridge::nextRound() {
@@ -319,19 +324,16 @@ void GameBridge::nextRound() {
 }
 
 void GameBridge::startGame(int len, bool repeat, int limit) {
-  const bc::GameConfig cfg{len, repeat};
-  if (!bc::isValidGameConfig(cfg)) {
-    emit errorOccurred(tr("Длина числа — от 2 до 10"));
-    return;
-  }
-  if (limit < 0) {
-    emit errorOccurred(tr("Лимит попыток не может быть отрицательным"));
+  const bc::GameConfig config{len, repeat, limit};
+  const QString error = configError(config);
+  if (!error.isEmpty()) {
+    emit errorOccurred(error);
     return;
   }
 
-  const bc::GameConfig old = game_.config;
+  const bc::GameConfig oldConfig = game_.config;
   const bool hadHistory = !game_.history.empty();
-  game_ = bc::createGame(cfg, rng_);
+  game_ = bc::createGame(config, rng_);
   if (mode_ != Guessing) {  // выход из хот-сита без reset: матч снимается
     match_ = bc::MatchState{};
     roundText_.clear();
@@ -343,14 +345,13 @@ void GameBridge::startGame(int len, bool repeat, int limit) {
     hintUsed_ = false;
     emit hintUsedChanged();
   }
-  if (cfg.length != old.length) {
+  if (config.length != oldConfig.length) {
     emit lengthChanged();
   }
-  if (cfg.allowRepeat != old.allowRepeat) {
+  if (config.allowRepeat != oldConfig.allowRepeat) {
     emit allowRepeatChanged();
   }
-  if (attemptLimit_ != limit) {
-    attemptLimit_ = limit;
+  if (config.attemptLimit != oldConfig.attemptLimit) {
     emit attemptLimitChanged();
   }
   if (hadHistory) {
@@ -362,30 +363,20 @@ void GameBridge::startGame(int len, bool repeat, int limit) {
   }
 }
 
-void GameBridge::applyPreset(int idx) {
-  if (!bc::isValidPresetIdx(idx)) {
-    emit errorOccurred(tr("Неизвестный пресет"));
-    return;
+QVariantMap GameBridge::presetSettings(int index) const {
+  if (!bc::isValidPresetIdx(index)) {
+    return {};
   }
-  const bc::Preset& p = bc::presetByIdx(idx);
-  // game_.config до старта партии — текущие настройки Setup'а: их читает
-  // length()/allowRepeat(), startGame перезапишет состояние целиком.
-  const bc::GameConfig old = game_.config;
-  game_.config = p.config;
-  if (game_.config.length != old.length) {
-    emit lengthChanged();
-  }
-  if (game_.config.allowRepeat != old.allowRepeat) {
-    emit allowRepeatChanged();
-  }
-  if (attemptLimit_ != p.attemptLimit) {
-    attemptLimit_ = p.attemptLimit;
-    emit attemptLimitChanged();
-  }
+  const bc::GameConfig& config = bc::presetByIdx(index).config;
+  return {
+      {QStringLiteral("length"), config.length},
+      {QStringLiteral("allowRepeat"), config.allowRepeat},
+      {QStringLiteral("attemptLimit"), config.attemptLimit},
+  };
 }
 
 int GameBridge::presetForSettings(int len, bool repeat, int limit) const {
-  return bc::presetForSettings(bc::GameConfig{len, repeat}, limit);
+  return bc::presetForSettings(bc::GameConfig{len, repeat, limit});
 }
 
 void GameBridge::submitGuess(const QString& guess) {
@@ -397,14 +388,15 @@ void GameBridge::submitGuess(const QString& guess) {
     emit errorOccurred(tr("В режиме двух игроков вердикт вводит второй игрок"));
     return;
   }
-  const QString error = sequenceError(guess);
+  const std::string sequence = guess.toLatin1().toStdString();
+  const QString error = sequenceError(sequence);
   if (!error.isEmpty()) {
     emit errorOccurred(error);
     return;
   }
 
   try {
-    bc::attempt(game_, guess.toStdString());
+    bc::attempt(game_, sequence);
   } catch (const std::invalid_argument& e) {
     emit errorOccurred(QString::fromUtf8(e.what()));
     return;
@@ -415,18 +407,15 @@ void GameBridge::submitGuess(const QString& guess) {
   const bc::Score& s = game_.history.back().score;
   emit pastuhEmotion(static_cast<int>(bc::reactTo(s.bulls, s.cows)));
 
-  if (bc::isFinished(game_)) {
-    phase_ = Won;
-  } else if (attemptLimit_ > 0 &&
-             game_.history.size() >=
-                 static_cast<std::size_t>(attemptLimit_)) {
-    phase_ = Lost;
-  }
-  if (phase_ != Playing) {
-    emit pastuhEmotion(static_cast<int>(bc::reactTo(phase_ == Won)));
-    if (phase_ == Won)
+  const bc::GameResult result = bc::gameResult(game_);
+  if (result != bc::GameResult::InProgress) {
+    const bool won = result == bc::GameResult::Won;
+    phase_ = won ? Won : Lost;
+    emit pastuhEmotion(static_cast<int>(bc::reactTo(won)));
+    if (won) {
       reportGameWon();
-    recordFinishedGame(phase_ == Won);
+    }
+    recordFinishedGame(won);
     emit phaseChanged();
   }
 }
@@ -467,8 +456,8 @@ void GameBridge::reset() {
     game_.history.clear();
     emit historyChanged();
   }
-  if (attemptLimit_ != 0) {
-    attemptLimit_ = 0;
+  if (game_.config.attemptLimit != 0) {
+    game_.config.attemptLimit = 0;
     emit attemptLimitChanged();
   }
   if (phase_ != Setup) {
@@ -517,9 +506,12 @@ QVariantList GameBridge::recordsList() const {
 }
 
 void GameBridge::clearStats() {
-  stats_ = bc::Stats{};  // «Сбросить прогресс» чистит достижения и счётчики (ТЗ 08 + review #18)
-  settings_ = store::Settings{};  // и настройки — дефолты (spec-pr-settings)
-  store::saveStats(stats_, settings_);  // чистый подписанный файл
+  if (!store::saveStats({}, {})) {
+    emit saveFailed(tr("Не удалось сбросить прогресс. Проверьте доступ к файлу сохранения."));
+    return;
+  }
+  stats_ = bc::Stats{};
+  settings_ = store::Settings{};
   if (tampered_) {
     tampered_ = false;
     emit tamperedChanged();
@@ -538,7 +530,7 @@ void GameBridge::setVolume(int volume) {
   if (volume == settings_.volume)
     return;
   settings_.volume = volume;
-  persistSettings();
+  saveProgress();
   emit volumeChanged();
 }
 
@@ -547,7 +539,7 @@ void GameBridge::setResolution(const QString& resolution) {
   if (!isPresetResolution(wh) || wh == settings_.resolution)
     return;  // только пресеты, свободный ввод не принимается
   settings_.resolution = wh;
-  persistSettings();
+  saveProgress();
   emit resolutionChanged();
 }
 
@@ -555,7 +547,7 @@ void GameBridge::setFullscreen(bool on) {
   if (on == settings_.fullscreen)
     return;
   settings_.fullscreen = on;
-  persistSettings();
+  saveProgress();
   emit fullscreenChanged();
 }
 
@@ -563,39 +555,38 @@ QString GameBridge::rescaleSounds() const {
   return sounds::scaledDir(settings_.volume);
 }
 
-void GameBridge::persistSettings() {
-  // Та же финальная перезапись, что на конце партии; в tampered состояние
-  // файл не пишем (настройки тогда живут только до перезапуска).
-  if (!tampered_)
-    store::saveStats(stats_, settings_);
+void GameBridge::saveProgress() {
+  if (!tampered_ && !store::saveStats(stats_, settings_)) {
+    emit saveFailed(tr("Не удалось сохранить данные. Проверьте доступ к файлу сохранения."));
+  }
 }
 
 // ---------------- достижения ----------------
 
 void GameBridge::reportAttempt(bc::EventMode mode) {
   const bc::Feedback& last = game_.history.back();
-  bc::AttemptScored ev;
-  ev.bulls = last.score.bulls;
-  ev.mode = mode;
-  ev.digitBulls = lastAttemptBullDigits();
+  bc::AttemptScored event;
+  event.bulls = last.score.bulls;
+  event.mode = mode;
+  event.digitBulls = lastAttemptBullDigits();
   ++stats_.counters.totalAttempts;  // try_harder — все режимы
   if (mode == bc::EventMode::Single) {
     // марафон считается только по одиночным партиям (ТЗ 08, №7)
     stats_.counters.maxRoundAttempts = std::max(stats_.counters.maxRoundAttempts, attemptsUsed());
   }
-  stats_.counters.digitBullMask |= ev.digitBulls;
-  grantAchievements(bc::onEvent(stats_.counters, ev));
+  stats_.counters.digitBullMask |= event.digitBulls;
+  grantAchievements(bc::onEvent(stats_.counters, event));
 }
 
 void GameBridge::reportGameWon() {
-  bc::GameWon ev;
-  ev.attempts = attemptsUsed();
-  ev.limit = attemptLimit_;
-  ev.repeat = game_.config.allowRepeat;
-  const int preset = bc::presetForSettings(game_.config, attemptLimit_);
-  ev.presetId = preset >= 0 ? bc::presetByIdx(preset).nameId : "";
-  ev.anyCows = hasCows(game_.history);
-  grantAchievements(bc::onEvent(stats_.counters, ev));
+  bc::GameWon event;
+  event.attempts = attemptsUsed();
+  event.limit = game_.config.attemptLimit;
+  event.repeat = game_.config.allowRepeat;
+  const int preset = bc::presetForSettings(game_.config);
+  event.presetId = preset >= 0 ? bc::presetByIdx(preset).nameId : "";
+  event.anyCows = hasCows(game_.history);
+  grantAchievements(bc::onEvent(stats_.counters, event));
 }
 
 void GameBridge::grantAchievements(const std::vector<bc::AchievementId>& ids) {
@@ -640,21 +631,24 @@ QVariantList GameBridge::achievementsList() const {
 void GameBridge::recordFinishedGame(bool won) {
   // В tampered состоянии файл не трогаем: подделка лечится только clearStats,
   // иначе пасхалка чинила бы сама себя уже на следующем запуске.
-  if (tampered_)
+  if (tampered_) {
     return;
-  bc::GameRecord rec;
-  rec.mode = "guess";
-  const int preset = bc::presetForSettings(game_.config, attemptLimit_);
-  if (preset >= 0)
-    rec.presetId = bc::presetByIdx(preset).nameId;
-  rec.settings = std::to_string(game_.config.length);
-  if (game_.config.allowRepeat)
-    rec.settings += 'r';
-  rec.settings += '/' + std::to_string(attemptLimit_);
-  rec.won = won;
-  rec.attempts = static_cast<int>(game_.history.size());
-  rec.isoDate = nowIso();
-  stats_.records.push_back(std::move(rec));
-  store::saveStats(stats_, settings_);  // запись только на финал партии, не на ход
+  }
+  bc::GameRecord record;
+  record.mode = "guess";
+  const int preset = bc::presetForSettings(game_.config);
+  if (preset >= 0) {
+    record.presetId = bc::presetByIdx(preset).nameId;
+  }
+  record.settings = std::to_string(game_.config.length);
+  if (game_.config.allowRepeat) {
+    record.settings += 'r';
+  }
+  record.settings += '/' + std::to_string(game_.config.attemptLimit);
+  record.won = won;
+  record.attempts = attemptsUsed();
+  record.isoDate = nowIso();
+  stats_.records.push_back(std::move(record));
+  saveProgress();
   emit statsChanged();
 }

@@ -1,49 +1,43 @@
 #include "core/game.hpp"
 
+#include <cstddef>
 #include <stdexcept>
-#include <string>
 
 #include "core/secret.hpp"
 
 namespace bc {
 
-GameState createGame(const GameConfig& cfg, std::mt19937& rng,
+GameState createGame(const GameConfig& config, std::mt19937& rng,
                      const std::string& secret) {
-  GameState game;
-  game.config = cfg;
   if (secret.empty()) {
-    game.secret = generateSecret(cfg, rng);
-    return game;
+    return GameState{config, generateSecret(config, rng), {}};
   }
-  validateGameConfig(cfg);
-  if (!isValidSecret(cfg, secret)) {
-    throw std::invalid_argument(
-        "bc::createGame: secret does not match the configuration");
+  validateGameConfig(config);
+  if (checkSequence(secret, config) != SequenceError::None) {
+    throw std::invalid_argument("Invalid secret");
   }
-  game.secret = secret;
-  return game;
+  return GameState{config, secret, {}};
 }
 
 Score attempt(GameState& game, const std::string& guess) {
-  if (isFinished(game)) {
-    throw std::logic_error("bc::attempt: the game is already finished");
+  if (gameResult(game) != GameResult::InProgress) {
+    throw std::logic_error("The game is already finished");
   }
-  // Исключение из evaluate до push_back — history не меняется.
-  Score score = evaluate(game.secret, guess, game.config);
+  const Score score = evaluate(game.secret, guess, game.config);
   game.history.push_back(Feedback{guess, score});
   return score;
 }
 
-bool isFinished(const GameState& game) noexcept {
-  if (game.history.empty()) {
-    return false;
+GameResult gameResult(const GameState& game) noexcept {
+  if (!game.history.empty() &&
+      game.history.back().score.bulls == game.config.length) {
+    return GameResult::Won;
   }
-  const Score& last = game.history.back().score;
-  return last.bulls == game.config.length;
-}
-
-std::size_t attemptCount(const GameState& game) noexcept {
-  return game.history.size();
+  const int limit = game.config.attemptLimit;
+  if (limit > 0 && game.history.size() >= static_cast<std::size_t>(limit)) {
+    return GameResult::Lost;
+  }
+  return GameResult::InProgress;
 }
 
 }  // namespace bc

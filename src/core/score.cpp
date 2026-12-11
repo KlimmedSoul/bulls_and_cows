@@ -2,43 +2,26 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <stdexcept>
 
 namespace bc {
 
-namespace {
-
-// Цифровая строка заданной длины, иначе std::invalid_argument.
-void checkDigitString(const std::string& value, int expectedLength,
-                      const char* name) {
-  if (static_cast<int>(value.size()) != expectedLength) {
-    throw std::invalid_argument(std::string(name) +
-                                ": wrong length, expected " +
-                                std::to_string(expectedLength));
-  }
-  for (char ch : value) {
-    if (std::isdigit(static_cast<unsigned char>(ch)) == 0) {
-      throw std::invalid_argument(std::string(name) +
-                                  ": must contain digits only");
-    }
-  }
-}
-
-}  // namespace
-
 Score evaluate(const std::string& secret, const std::string& guess,
-               const GameConfig& cfg) {
-  validateGameConfig(cfg);
-  checkDigitString(guess, cfg.length, "guess");
-  checkDigitString(secret, cfg.length, "secret");
+               const GameConfig& config) {
+  validateGameConfig(config);
+  if (checkSequence(guess, config) != SequenceError::None) {
+    throw std::invalid_argument("Invalid guess");
+  }
+  if (checkSequence(secret, config) != SequenceError::None) {
+    throw std::invalid_argument("Invalid secret");
+  }
 
   Score score;
   // Остаточные вхождения цифр на не-быковых позициях.
   std::array<int, 10> secretDigits{};
   std::array<int, 10> guessDigits{};
 
-  for (int i = 0; i < cfg.length; ++i) {
+  for (int i = 0; i < config.length; ++i) {
     if (secret[i] == guess[i]) {
       ++score.bulls;
     } else {

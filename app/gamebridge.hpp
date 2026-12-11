@@ -1,6 +1,7 @@
 #pragma once
 
 #include <random>
+#include <string>
 
 #include <QtCore/QObject>
 #include <QtCore/QString>
@@ -34,7 +35,7 @@ class GameBridge : public QObject {
   enum Mode mode() const noexcept { return mode_; }
   int length() const noexcept { return game_.config.length; }
   bool allowRepeat() const noexcept { return game_.config.allowRepeat; }
-  int attemptLimit() const noexcept { return attemptLimit_; }
+  int attemptLimit() const noexcept { return game_.config.attemptLimit; }
   int attemptsUsed() const noexcept;
   QVariantList history() const;
   QString secret() const;
@@ -82,9 +83,7 @@ class GameBridge : public QObject {
   Q_INVOKABLE void submitVerdict(const QString& guess, int bulls, int cows);
   /// Хот-сит: следующий раунд после конца раунда (roles меняются).
   Q_INVOKABLE void nextRound();
-  /// Применить пресет к настройкам (len/repeat/limit) БЕЗ старта партии:
-  /// пресет — быстрый ввод, старт по-прежнему startGame.
-  Q_INVOKABLE void applyPreset(int idx);
+  Q_INVOKABLE QVariantMap presetSettings(int index) const;
   /// Индекс пресета, точно совпадающего с настройками, или -1 (подсветка).
   Q_INVOKABLE int presetForSettings(int len, bool repeat, int limit) const;
   Q_INVOKABLE void submitGuess(const QString& guess);
@@ -112,6 +111,7 @@ class GameBridge : public QObject {
   void attemptLimitChanged();
   void historyChanged();
   void errorOccurred(const QString& message);
+  void saveFailed(const QString& message);
   void hintUsedChanged();
   /// Позиция 1-based (ядро отдаёт 0-based — конвертируем здесь, QML не думает).
   void hintReady(int position, int digit);
@@ -166,13 +166,11 @@ class GameBridge : public QObject {
 
   /// Финал партии: запись в кэш и на диск. В tampered состоянии файл не трогаем.
   void recordFinishedGame(bool won);
-  /// Проверка строки цифр под текущую cfg: длина/только цифры/повторы.
-  /// Пустая строка — ввод корректен (общая валидация попытки и секрета).
-  QString sequenceError(const QString& seq) const;
+  QString configError(const bc::GameConfig& config) const;
+  QString sequenceError(const std::string& sequence) const;
   /// Хот-сит: завершение раунда — finishRound в ядре, текст и сигналы.
   void finishHotseatRound(bool guessed);
-  /// Выдать ещё не выданные id из ответа ядра onEvent: запись в кэш
-  /// stats_ (на диск уходит с ближайшим финалом партии) и сигналы.
+  /// Добавить новые достижения в кэш и известить QML.
   void grantAchievements(const std::vector<bc::AchievementId>& ids);
   /// Событие AttemptScored: обновить счётчики и позвать onEvent.
   void reportAttempt(bc::EventMode mode);
@@ -180,9 +178,7 @@ class GameBridge : public QObject {
   void reportGameWon();
   /// Биты цифр, ставших быками на последней попытке (секрет + последний ход).
   unsigned lastAttemptBullDigits() const;
-  /// Перезапись сейва после изменения настроек; в tampered — файл не трогаем
-  /// (настройки тогда не пишутся, как и статистика).
-  void persistSettings();
+  void saveProgress();
 
   bc::GameState game_;  // единственный источник истории попыток
   bc::MatchState match_;  // данные матча — POD, живёт в мосте
@@ -190,10 +186,8 @@ class GameBridge : public QObject {
   enum Phase phase_ = Setup;
   enum Mode mode_ = Guessing;
   QString roundText_;  // итог раунда/матча для оверлея
-  int attemptLimit_ = 0;
   bool hintUsed_ = false;  // однократность подсказки — здесь, GameState не распушается
-  bc::Stats stats_;  // кэш хранилища: чтение раз на запуск, запись на финал;
-                     // счётчики ачивок (stats_.counters) живут и сидируются здесь
+  bc::Stats stats_;
   store::Settings settings_;  // кэш блока "settings": пишем сразу при изменении
   bool tampered_ = false;
 };

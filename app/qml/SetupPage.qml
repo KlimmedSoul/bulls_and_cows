@@ -48,11 +48,11 @@ Page {
                     text: modelData
                     Layout.fillWidth: true
                     onClicked: {
-                        bridge.applyPreset(index)
-                        // сначала повторы: у длины потолок зависит от них
-                        repSwitch.checked = bridge.allowRepeat
-                        lenSpin.value = bridge.length
-                        limitSpin.value = bridge.attemptLimit
+                        const settings = bridge.presetSettings(index)
+                        // Верхний предел длины зависит от переключателя.
+                        repSwitch.checked = settings.allowRepeat
+                        lenSpin.value = settings.length
+                        limitSpin.value = settings.attemptLimit
                     }
                     background: Rectangle {
                         radius: 16

@@ -1,26 +1,42 @@
 #include "core/rules.hpp"
 
+#include <array>
+#include <cstddef>
 #include <stdexcept>
-#include <string>
 
 namespace bc {
 
-namespace {
-constexpr int kMinLength = 2;
-constexpr int kMaxLength = 10;
-}  // namespace
-
-bool isValidGameConfig(const GameConfig& cfg) noexcept {
-  return cfg.length >= kMinLength && cfg.length <= kMaxLength;
+bool isValidGameConfig(const GameConfig& config) noexcept {
+  return config.length >= 2 && config.length <= 10 && config.attemptLimit >= 0;
 }
 
-void validateGameConfig(const GameConfig& cfg) {
-  if (!isValidGameConfig(cfg)) {
-    throw std::invalid_argument(
-        "GameConfig::length must be in range [" +
-        std::to_string(kMinLength) + ", " + std::to_string(kMaxLength) +
-        "]");
+void validateGameConfig(const GameConfig& config) {
+  if (!isValidGameConfig(config)) {
+    throw std::invalid_argument("Invalid game configuration");
   }
+}
+
+SequenceError checkSequence(const std::string& sequence,
+                            const GameConfig& config) noexcept {
+  if (sequence.size() != static_cast<std::size_t>(config.length)) {
+    return SequenceError::WrongLength;
+  }
+  for (char digit : sequence) {
+    if (digit < '0' || digit > '9') {
+      return SequenceError::NonDigit;
+    }
+  }
+  if (!config.allowRepeat) {
+    std::array<bool, 10> seen{};
+    for (char digit : sequence) {
+      const int index = digit - '0';
+      if (seen[index]) {
+        return SequenceError::RepeatedDigit;
+      }
+      seen[index] = true;
+    }
+  }
+  return SequenceError::None;
 }
 
 }  // namespace bc

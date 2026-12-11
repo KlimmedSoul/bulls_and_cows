@@ -13,6 +13,7 @@
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
+#include <QtCore/QSaveFile>
 #include <QtCore/QString>
 #include <QtCore/QStandardPaths>
 
@@ -534,12 +535,18 @@ bool saveStats(const bc::Stats& stats, const Settings& settings) {
   const std::string body = "{\"data\":" + data + ",\"sig\":\"" +
                            hmacHex(dataBa).toStdString() + "\"}";
   const QString path = QString::fromStdString(statsFilePath());
-  QDir().mkpath(QFileInfo(path).absolutePath());
-  QFile f(path);
-  if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+  if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
     return false;
-  f.write(QByteArray(body.data(), static_cast<qsizetype>(body.size())));
-  return f.error() == QFileDevice::NoError;
+  }
+  QSaveFile file(path);
+  if (!file.open(QIODevice::WriteOnly)) {
+    return false;
+  }
+  const QByteArray contents(body.data(), static_cast<qsizetype>(body.size()));
+  if (file.write(contents) != contents.size()) {
+    return false;
+  }
+  return file.commit();
 }
 
 }  // namespace store
