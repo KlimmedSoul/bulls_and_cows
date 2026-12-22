@@ -4,12 +4,13 @@
 
 #include "core/score.hpp"
 
-namespace bc {
+namespace bc 
+{
 
-/// Одна завершённая попытка: ввод игрока и его оценка.
-struct Feedback {
-  std::string guess;
-  Score score;
-};
+  struct Feedback 
+  {
+    std::string guess;
+    Score score;
+  };
 
-}  // namespace bc
+}

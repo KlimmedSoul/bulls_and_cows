@@ -4,13 +4,15 @@
 
 #include "core/game.hpp"
 
-namespace bc {
+namespace bc 
+{
 
-struct Hint {
-  int index;  // Позиция с нуля.
-  int digit;
-};
+  struct Hint 
+  {
+    int index;
+    int digit;
+  };
 
-Hint makeHint(const GameState& game, std::mt19937& rng);
+  Hint makeHint(const GameState& game, std::mt19937& rng);
 
-}  // namespace bc
+}

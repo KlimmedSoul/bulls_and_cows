@@ -5,39 +5,49 @@
 
 #include "core/secret.hpp"
 
-namespace bc {
+namespace bc 
+{
 
-GameState createGame(const GameConfig& config, std::mt19937& rng,
-                     const std::string& secret) {
-  if (secret.empty()) {
-    return GameState{config, generateSecret(config, rng), {}};
+  GameState createGame(const GameConfig& config, std::mt19937& rng, const std::string& secret) 
+  {
+    if (secret.empty()) 
+    {
+      return GameState{config, generateSecret(config, rng), {}};
+    }
+    validateGameConfig(config);
+
+    if (checkSequence(secret, config) != SequenceError::None) 
+    {
+      throw std::invalid_argument("Invalid secret");
+    }
+    return GameState{config, secret, {}};
   }
-  validateGameConfig(config);
-  if (checkSequence(secret, config) != SequenceError::None) {
-    throw std::invalid_argument("Invalid secret");
+
+  Score attempt(GameState& game, const std::string& guess) 
+  {
+    if (gameResult(game) != GameResult::InProgress) 
+    {
+      throw std::logic_error("The game is already finished");
+    }
+
+    const Score score = evaluate(game.secret, guess, game.config);
+    game.history.push_back(Feedback{guess, score});
+    return score;
   }
-  return GameState{config, secret, {}};
+
+  GameResult gameResult(const GameState& game) noexcept 
+  {
+    if (!game.history.empty() && game.history.back().score.bulls == game.config.length) 
+    {
+      return GameResult::Won;
+    }
+
+    const int limit = game.config.attemptLimit;
+    if (limit > 0 && game.history.size() >= static_cast<std::size_t>(limit)) 
+    {
+      return GameResult::Lost;
+    }
+    return GameResult::InProgress;
+  }
+
 }
-
-Score attempt(GameState& game, const std::string& guess) {
-  if (gameResult(game) != GameResult::InProgress) {
-    throw std::logic_error("The game is already finished");
-  }
-  const Score score = evaluate(game.secret, guess, game.config);
-  game.history.push_back(Feedback{guess, score});
-  return score;
-}
-
-GameResult gameResult(const GameState& game) noexcept {
-  if (!game.history.empty() &&
-      game.history.back().score.bulls == game.config.length) {
-    return GameResult::Won;
-  }
-  const int limit = game.config.attemptLimit;
-  if (limit > 0 && game.history.size() >= static_cast<std::size_t>(limit)) {
-    return GameResult::Lost;
-  }
-  return GameResult::InProgress;
-}
-
-}  // namespace bc

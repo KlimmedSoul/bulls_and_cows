@@ -6,37 +6,48 @@
 
 namespace bc {
 
-bool isValidGameConfig(const GameConfig& config) noexcept {
-  return config.length >= 2 && config.length <= 10 && config.attemptLimit >= 0;
-}
-
-void validateGameConfig(const GameConfig& config) {
-  if (!isValidGameConfig(config)) {
-    throw std::invalid_argument("Invalid game configuration");
+  bool isValidGameConfig(const GameConfig& config) noexcept 
+  {
+    return config.length >= 2 && config.length <= 10 && config.attemptLimit >= 0;
   }
-}
 
-SequenceError checkSequence(const std::string& sequence,
-                            const GameConfig& config) noexcept {
-  if (sequence.size() != static_cast<std::size_t>(config.length)) {
-    return SequenceError::WrongLength;
-  }
-  for (char digit : sequence) {
-    if (digit < '0' || digit > '9') {
-      return SequenceError::NonDigit;
+  void validateGameConfig(const GameConfig& config) 
+  {
+    if (!isValidGameConfig(config)) 
+    {
+      throw std::invalid_argument("Invalid game configuration");
     }
   }
-  if (!config.allowRepeat) {
-    std::array<bool, 10> seen{};
-    for (char digit : sequence) {
-      const int index = digit - '0';
-      if (seen[index]) {
-        return SequenceError::RepeatedDigit;
+
+  SequenceError checkSequence(const std::string& sequence, const GameConfig& config) noexcept 
+  {
+    if (sequence.size() != static_cast<std::size_t>(config.length)) 
+    {
+      return SequenceError::WrongLength;
+    }
+
+    for (char digit : sequence) 
+    {
+      if (digit < '0' || digit > '9') 
+      {
+        return SequenceError::NonDigit;
       }
-      seen[index] = true;
     }
-  }
-  return SequenceError::None;
-}
 
-}  // namespace bc
+    if (!config.allowRepeat) 
+    {
+      std::array<bool, 10> seen{};
+      for (char digit : sequence) 
+      {
+        const int index = digit - '0';
+        if (seen[index]) 
+        {
+          return SequenceError::RepeatedDigit;
+        }
+        seen[index] = true;
+      }
+    }
+    return SequenceError::None;
+  }
+
+}

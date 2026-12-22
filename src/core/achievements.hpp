@@ -4,61 +4,57 @@
 #include <string_view>
 #include <vector>
 
-namespace bc {
+namespace bc 
+{
 
-/// Стабильный ключ достижения из таблицы (08-achievements.md).
-using AchievementId = std::string_view;
+  using AchievementId = std::string_view;
 
-struct AchievementDef {
-  const char* id;
-  const char* title;
-  const char* desc;
-};
+  struct AchievementDef 
+  {
+    const char* id;
+    const char* title;
+    const char* desc;
+  };
 
-/// Таблица определений в порядке объявлений (он же — порядок тайлов в UI).
-const AchievementDef* achievements() noexcept;
+  const AchievementDef* achievements() noexcept;
 
-std::size_t achievementCount() noexcept;
+  std::size_t achievementCount() noexcept;
 
-/// Накопительные счётчики: персистятся в сейве (PR #18), обновляет их
-/// вызывающий (мост), onEvent читает уже с учётом текущего события.
-struct PlayerCounters {
-  int totalAttempts = 0;      // попытки во всех режимах
-  int maxRoundAttempts = 0;   // максимум попыток в одной партии режима A
-  unsigned digitBullMask = 0; // биты 0-9: цифра хотя бы раз побывала быком
-};
+  struct PlayerCounters 
+  {
+    int totalAttempts = 0;
+    int maxRoundAttempts = 0;
+    unsigned digitBullMask = 0;
+  };
 
-/// Режим источника события: одиночная партия или раунд хот-сита
-/// (режим «я загадываю» удалён из игры 2026-12-02).
-enum class EventMode { Single, Hotseat };
+  enum class EventMode { Single, Hotseat };
 
-struct AttemptScored {
-  int bulls = 0;
-  EventMode mode = EventMode::Single;
-  unsigned digitBulls = 0;  // биты цифр, ставших быками на этой попытке
-};
+  struct AttemptScored 
+  {
+    int bulls = 0;
+    EventMode mode = EventMode::Single;
+    unsigned digitBulls = 0;
+  };
 
-struct GameWon {
-  int attempts = 0;
-  int limit = 0;              // 0 — лимита не было
-  bool repeat = false;        // партия с разрешёнными повторами
-  const char* presetId = "";  // точный пресет настроек, "" — вручную
-  bool anyCows = false;       // хотя бы в одной попытке партии была корова
-};
+  struct GameWon 
+  {
+    int attempts = 0;
+    int limit = 0;
+    bool repeat = false;
+    const char* presetId = "";
+    bool anyCows = false;
+  };
 
-struct MatchWon {
-  int winnerRounds = 0;  // раундов матча, взятых победителем
-};
+  struct MatchWon 
+  {
+    int winnerRounds = 0;
+  };
 
-/// Факт «сохранение подделано» (HMAC-проверка не прошла), полей нет.
-struct SaveTampered {};
+  struct SaveTampered {};
 
-/// Кому выдать из события: чистая функция, счётчики НЕ мутирует и не знает,
-/// что уже выдавалось (фильтр once — на стороне моста). Детерминирована,
-/// без времени и Qt.
-std::vector<AchievementId> onEvent(const PlayerCounters& counters, const AttemptScored& event);
-std::vector<AchievementId> onEvent(const PlayerCounters& counters, const GameWon& event);
-std::vector<AchievementId> onEvent(const PlayerCounters& counters, const MatchWon& event);
-std::vector<AchievementId> onEvent(const PlayerCounters& counters, const SaveTampered& event);
+  std::vector<AchievementId> onEvent(const PlayerCounters& counters, const AttemptScored& event);
+  std::vector<AchievementId> onEvent(const PlayerCounters& counters, const GameWon& event);
+  std::vector<AchievementId> onEvent(const PlayerCounters& counters, const MatchWon& event);
+  std::vector<AchievementId> onEvent(const PlayerCounters& counters, const SaveTampered& event);
 
-}  // namespace bc
+}

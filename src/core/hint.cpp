@@ -2,13 +2,15 @@
 
 #include <cstddef>
 
-namespace bc {
+namespace bc 
+{
 
-Hint makeHint(const GameState& game, std::mt19937& rng) {
-  std::uniform_int_distribution<int> pos(0, game.config.length - 1);
-  const int index = pos(rng);
-  const int digit = game.secret[static_cast<std::size_t>(index)] - '0';
-  return Hint{index, digit};
+  Hint makeHint(const GameState& game, std::mt19937& rng) 
+  {
+    std::uniform_int_distribution<int> pos(0, game.config.length - 1);
+    const int index = pos(rng);
+    const int digit = game.secret[static_cast<std::size_t>(index)] - '0';
+    return Hint{index, digit};
+  }
+
 }
-
-}  // namespace bc

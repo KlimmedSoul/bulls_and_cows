@@ -3,26 +3,31 @@
 #include <algorithm>
 #include <array>
 
-namespace bc {
+namespace bc 
+{
 
-std::string generateSecret(const GameConfig& config, std::mt19937& rng) {
-  validateGameConfig(config);
+  std::string generateSecret(const GameConfig& config, std::mt19937& rng) {
+    validateGameConfig(config);
 
-  std::string secret;
-  secret.reserve(config.length);
+    std::string secret;
+    secret.reserve(config.length);
 
-  if (config.allowRepeat) {
-    std::uniform_int_distribution<int> digitDist(0, 9);
-    for (int i = 0; i < config.length; ++i) {
-      secret.push_back(static_cast<char>('0' + digitDist(rng)));
+    if (config.allowRepeat) 
+    {
+      std::uniform_int_distribution<int> digitDist(0, 9);
+
+      for (int i = 0; i < config.length; ++i) 
+      {
+        secret.push_back(static_cast<char>('0' + digitDist(rng)));
+      }
+    } else 
+    {
+      std::array<char, 10> digits = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
+      std::shuffle(digits.begin(), digits.end(), rng);
+      secret.assign(digits.begin(), digits.begin() + config.length);
     }
-  } else {
-    std::array<char, 10> digits = {'0', '1', '2', '3', '4',
-                                   '5', '6', '7', '8', '9'};
-    std::shuffle(digits.begin(), digits.end(), rng);
-    secret.assign(digits.begin(), digits.begin() + config.length);
-  }
-  return secret;
-}
 
-}  // namespace bc
+    return secret;
+  }
+
+}
