@@ -1,3 +1,6 @@
+// Экран одиночной партии и раунда вдвоём. Показывает историю, ввод и итог.
+// Передаёт попытку в GameBridge. В режиме двух игроков передаёт также ручной вердикт.
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
@@ -34,6 +37,7 @@ Page
         return many
     }
 
+    // Обычный ход добавляет одну строку. При сбросе партии собираем модель заново.
     function syncRows() 
     {
         const h = bridge.history
@@ -62,6 +66,7 @@ Page
     Connections 
     {
         target: bridge
+        // После принятой попытки очищаем поля для следующего хода.
         function onHistoryChanged() 
         {
             game.syncRows()
@@ -102,6 +107,7 @@ Page
             game.bannerCollapsed = false
         }
 
+        // C++ выбирает эмоцию, экран передаёт её персонажу.
         function onPastuhEmotion(emotion) 
         { 
             pastuh.react(emotion) 
@@ -333,6 +339,7 @@ Page
 
                 Button 
                 {
+                    // Кнопка выбирает между автоматической проверкой и ручным вердиктом по режиму игры.
                     id: guessBtn
                     text: game.hotseat ? qsTr("Вердикт") : qsTr("Проверка")
                     highlighted: true
@@ -673,6 +680,7 @@ Page
 
             Rectangle 
             {
+                // После раунда показываем текущий итог, а после второго итог всего матча.
                 id: hsBanner
                 anchors.top: parent.top
                 anchors.topMargin: 8

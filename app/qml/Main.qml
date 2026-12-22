@@ -1,3 +1,6 @@
+// Главное окно игры. Управляет темой, настройками окна и переходами между экранами.
+// Слушает сигналы GameBridge и преобразует фазы игры в переходы через StackView.
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -18,6 +21,7 @@ ApplicationWindow {
     readonly property string doom: "66666666"
     function num(n) { return devilish ? doom : String(n) }
 
+    // Цвета окна наследуются страницами. Палитра зависит от темы и состояния сохранения.
     readonly property color bull:    devilish ? "#FF4A1C" : dark ? "#F0964B" : "#C2611E"
     readonly property color cow:     devilish ? "#C79A2B" : dark ? "#6BB6E8" : "#1D6FA5"
     readonly property color success: devilish ? "#C79A2B" : dark ? "#62C08A" : "#2F8F5B"
@@ -132,6 +136,7 @@ ApplicationWindow {
         popExit:   Transition { PropertyAnimation { property: "opacity"; from: 1; to: 0; duration: 150 } }
     }
 
+    // При движении ползунка громкости ждём паузу перед подготовкой новых WAV.
     Timer 
     {
         id: rescaleSounds
@@ -151,6 +156,7 @@ ApplicationWindow {
     {
         target: bridge
         function onSaveFailed(message) { saveError.show(message, 5000) }
+        // В матче страницы ввода секрета, ширмы и раунда сменяют друг друга в стеке.
         function onPhaseChanged() {
             if (bridge.phase === GameBridge.Playing) 
             {

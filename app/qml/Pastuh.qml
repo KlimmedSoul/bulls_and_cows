@@ -1,3 +1,5 @@
+// Изображение и реплика пастуха в одиночном режиме. Выбирает SVG по номеру эмоции от ядра.
+
 import QtQuick
 
 Item {
@@ -13,6 +15,7 @@ Item {
     property bool pinned: false
     onPinnedChanged: if (pinned) holdTimer.stop()
 
+    // Индекс совпадает с порядком Emotion в src/core/pastuh.hpp.
     readonly property var faces: ["gloating", "doubtful", "angry", "crying", "mocking"]
 
     function react(emotionId) 

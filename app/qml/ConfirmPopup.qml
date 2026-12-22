@@ -1,3 +1,5 @@
+// Общее окно подтверждения. Вызывает действие только после нажатия кнопки подтверждения.
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls

@@ -1,3 +1,5 @@
+// Ввод секрета в начале раунда вдвоём. Поле скрывает цифры, мост проверяет ввод и открывает ширму.
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls

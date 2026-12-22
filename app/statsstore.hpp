@@ -1,3 +1,5 @@
+// Интерфейс сохранений. Описывает настройки окна и звука, результат загрузки и операции с файлом.
+
 #pragma once
 
 #include <string>
@@ -6,6 +8,7 @@
 
 namespace store {
 
+  // Значения по умолчанию для нового профиля.
   struct Settings 
   {
     int volume = 100;
@@ -13,6 +16,7 @@ namespace store {
     bool fullscreen = false;
   };
 
+  // При неверном файле флаг tampered сообщает мосту, что нужен явный сброс.
   struct LoadResult 
   {
     bc::Stats stats;

@@ -1,3 +1,6 @@
+// Хранилище прогресса и настроек в stats.json.
+// Файл содержит преобразование данных в JSON, загрузку с проверкой целостности и запись через QSaveFile.
+
 #include "statsstore.hpp"
 
 #include <cctype>
@@ -53,6 +56,7 @@ namespace {
     out += '"';
   }
 
+  // Записываем историю, настройки и достижения в постоянном порядке для совместимости сохранений.
   std::string canonicalData(const bc::Stats& stats, const Settings& settings) 
   {
     std::string out = "{\"achievements\":{";
@@ -110,6 +114,7 @@ namespace {
     return out;
   }
 
+  // Внутреннее представление значений JSON, которые встречаются в сохранении.
   struct Json 
   {
     enum Type { Bool, Num, Str, Arr, Obj } type = Bool;
@@ -132,6 +137,7 @@ namespace {
     }
   };
 
+  // Разбор читает вложенные значения по мере продвижения по строке. Ошибки обрабатывает loadStats.
   class Parser 
   {
    public:
@@ -507,6 +513,7 @@ namespace {
     return digits(std::string_view(s).substr(0, x)) && digits(std::string_view(s).substr(x + 1));
   }
 
+  // Отдельные отсутствующие или неверные настройки оставляют значения по умолчанию.
   Settings parseSettings(const Json& root) 
   {
     Settings s;
@@ -541,6 +548,7 @@ namespace {
   }
 
 
+  // В истории обязательны записи партий. В старых сохранениях достижения и счётчики могли отсутствовать.
   bc::Stats parseStats(const std::string& dataRaw, Settings& settings) 
   {
     Parser p(dataRaw);
@@ -639,6 +647,7 @@ namespace {
 
 namespace store {
 
+  // BC_STATS_PATH позволяет выбрать отдельный файл для запуска или проверки игры.
   std::string statsFilePath() 
   {
     const QByteArray env = qgetenv("BC_STATS_PATH");
@@ -647,6 +656,7 @@ namespace store {
     return (QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/stats.json")) .toStdString();
   }
 
+  // Отсутствие файла означает первый запуск. Ошибка чтения или проверки помечает сохранение как неверное.
   LoadResult loadStats() 
   {
     LoadResult r;
@@ -693,6 +703,7 @@ namespace store {
       return false;
     }
 
+    // QSaveFile заменяет прежний файл только после успешной записи и commit().
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) 
     {

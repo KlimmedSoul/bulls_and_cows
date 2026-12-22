@@ -1,3 +1,5 @@
+// Экран громкости, разрешения и полноэкранного режима. Передаёт выбор игрока мосту.
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
@@ -38,6 +40,7 @@ Page {
     Connections 
     {
         target: bridge
+        // Синхронизируем поля и при изменениях вне этой страницы, например после сброса прогресса.
         function onVolumeChanged() 
         { 
             volSlider.value = bridge.volume 

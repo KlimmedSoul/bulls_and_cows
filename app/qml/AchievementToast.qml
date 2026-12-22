@@ -1,3 +1,5 @@
+// Очередь коротких уведомлений о новых достижениях. Показывает по одному уведомлению за раз.
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts

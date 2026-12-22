@@ -1,3 +1,5 @@
+// Главный экран. Открывает настройки одиночной партии или матча вдвоём, а также экран прогресса.
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls

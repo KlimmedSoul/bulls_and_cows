@@ -1,9 +1,12 @@
+// Подводит итог раунда и меняет роли. После двух раундов определяет победителя по числу попыток.
+
 #include "core/match.hpp"
 
 namespace bc {
 
   RoundOutcome finishRound(MatchState& match, bool guessed, int attemptsTaken) 
   {
+    // Результат записываем для отгадывающего до передачи роли загадывающего.
     const int guesser = turnIndex(otherTurn(match.maker));
     match.guessed[guesser] = guessed;
     match.attempts[guesser] = attemptsTaken;
@@ -17,6 +20,7 @@ namespace bc {
       out.winner = guessed ? guesser : -1;
       return out;
     }
+    // Две победы сравниваем по числу попыток. Одна победа сильнее промаха, равный результат даёт ничью.
     if (match.guessed[0] && match.guessed[1] && match.attempts[0] != match.attempts[1]) 
     {
       out.result = RoundResult::FewerAttempts;

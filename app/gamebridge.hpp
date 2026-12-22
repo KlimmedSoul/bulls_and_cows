@@ -1,3 +1,6 @@
+// Интерфейс между QML и C++. Здесь перечислены команды, свойства и сигналы игры.
+// GameBridge владеет состоянием партии, матча, прогресса и настроек текущего сеанса.
+
 #pragma once
 
 #include <random>
@@ -22,6 +25,7 @@ class GameBridge : public QObject
   QML_ELEMENT
 
  public:
+  // Фаза определяет, какой ввод сейчас допустим и какой экран показывает Main.qml.
   enum Phase { Setup, Playing, Won, Lost, MakerSecret, Veil };
   Q_ENUM(Phase)
 
@@ -55,6 +59,7 @@ class GameBridge : public QObject
   QString resolution() const { return QString::fromStdString(settings_.resolution); }
   bool fullscreen() const noexcept { return settings_.fullscreen; }
 
+  // Q_INVOKABLE делает команды доступными обработчикам кнопок и полей QML.
   Q_INVOKABLE void startGame(int len, bool repeat, int limit);
   Q_INVOKABLE void startMatch(int len, bool repeat, int limit);
   Q_INVOKABLE void submitSecret(const QString& secret);
@@ -96,6 +101,7 @@ class GameBridge : public QObject
   void fullscreenChanged();
 
  private:
+  // Свойства доступны для привязок QML. Сигнал NOTIFY обновляет привязку при изменении.
   Q_PROPERTY(Phase phase READ phase NOTIFY phaseChanged)
   Q_PROPERTY(Mode mode READ mode NOTIFY modeChanged)
   Q_PROPERTY(int length READ length NOTIFY lengthChanged)
@@ -132,6 +138,7 @@ class GameBridge : public QObject
   unsigned lastAttemptBullDigits() const;
   void saveProgress();
 
+  // game_ относится к одной партии или раунду. match_ хранит итоги обоих раундов.
   bc::GameState game_;
   bc::MatchState match_;
   std::mt19937 rng_;

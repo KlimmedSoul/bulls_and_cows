@@ -1,3 +1,5 @@
+// Вычисляет сводку и рекорды по загруженной истории партий.
+
 #include "core/stats.hpp"
 
 #include <algorithm>
@@ -35,6 +37,7 @@ namespace bc
     return s;
   }
 
+  // Для каждой комбинации настроек выбираем победу с наименьшим числом попыток.
   std::vector<BestRecord> bestRecords(const Stats& stats, const std::string& modeFilter) 
   {
     std::vector<BestRecord> best;

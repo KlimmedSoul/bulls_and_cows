@@ -1,3 +1,5 @@
+// Типы достижений, накопительные счётчики и события игры для проверки условий выдачи.
+
 #pragma once
 
 #include <cstddef>
@@ -24,6 +26,7 @@ namespace bc
   {
     int totalAttempts = 0;
     int maxRoundAttempts = 0;
+    // Бит с номером цифры хранит, была ли она быком хотя бы в одной попытке.
     unsigned digitBullMask = 0;
   };
 

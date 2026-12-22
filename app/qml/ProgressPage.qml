@@ -1,3 +1,6 @@
+// Экран прогресса. Показывает сводку, рекорды, историю и достижения из GameBridge.
+// Здесь же игрок может сбросить сохранение через подтверждение.
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
@@ -17,6 +20,7 @@ Page {
     readonly property color cError:   win ? win.error : "#B3392F"
     readonly property string cMono:   win ? win.mono : "monospace"
 
+    // Привязки обновляются по сигналам моста после записи партии, сброса или награды.
     readonly property var summary: bridge.statsSummary
     readonly property var records: bridge.recordsList
     readonly property var history: bridge.historyList
@@ -96,6 +100,7 @@ Page {
             }
         }
 
+        // Индекс вкладки выбирает содержимое в StackLayout ниже.
         TabBar 
         {
             id: bar

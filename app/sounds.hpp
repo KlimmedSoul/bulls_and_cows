@@ -1,3 +1,5 @@
+// Подготовка звуков из ресурсов Qt. Для выбранной громкости создаёт копии WAV во временной папке.
+
 #pragma once
 
 #include <QByteArray>
@@ -12,6 +14,7 @@
 
 namespace sounds {
 
+  // Игровые ресурсы используют 16-битные PCM-сэмплы. Меняем амплитуду в блоке data.
   inline bool scaleSamples(QByteArray& wav, int volume) 
   {
     if (wav.size() < 12 || !wav.startsWith("RIFF") || wav.mid(8, 4) != "WAVE") 
@@ -47,6 +50,7 @@ namespace sounds {
     return false;
   }
 
+  // У каждой громкости своя папка. Готовые копии используются повторно.
   inline QString scaledDir(int volume) 
   {
     const QString dirPath =

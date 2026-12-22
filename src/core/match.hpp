@@ -1,3 +1,5 @@
+// Данные матча на одном устройстве. Хранит роли и результаты двух раундов.
+
 #pragma once
 
 namespace bc 
@@ -17,6 +19,7 @@ namespace bc
 
   inline constexpr int kMatchRounds = 2;
 
+  // Индекс полей attempts и guessed соответствует игроку, который отгадывал.
   struct MatchState 
   {
     int round = 0;
@@ -34,6 +37,7 @@ namespace bc
     Draw,
   };
 
+  // winner равен индексу игрока или минус одному, если победитель пока не определён или ничья.
   struct RoundOutcome 
   {
     int winner;

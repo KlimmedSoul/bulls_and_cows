@@ -1,3 +1,6 @@
+// Координатор игры. Преобразует ввод QML в команды ядра, а результаты ядра в данные для экранов.
+// Здесь также связываются завершение партии, выдача достижений и запись прогресса.
+
 #include "gamebridge.hpp"
 
 #include <algorithm>
@@ -76,6 +79,7 @@ namespace
   }
 }
 
+// При запуске читаем сохранение. Ошибка загрузки включает состояние tampered.
 GameBridge::GameBridge(QObject* parent): QObject(parent), rng_(std::random_device{}()) 
 {
   store::LoadResult saved = store::loadStats();
@@ -99,6 +103,7 @@ int GameBridge::attemptsUsed() const noexcept
   return static_cast<int>(game_.history.size());
 }
 
+// Преобразуем запись ядра в строки списка с индексом и вердиктом для QML.
 QVariantList GameBridge::history() const 
 {
   QVariantList out;
@@ -117,6 +122,7 @@ QVariantList GameBridge::history() const
   return out;
 }
 
+// Секрет становится доступен экрану только после окончания партии или раунда.
 QString GameBridge::secret() const 
 {
   return (phase_ == Won || phase_ == Lost) ? QString::fromStdString(game_.secret) : QString();
@@ -129,6 +135,7 @@ QVariantList GameBridge::hotseatScore() const
   return out;
 }
 
+// Переводим причины ошибок ядра в сообщения для игрока.
 QString GameBridge::configError(const bc::GameConfig& config) const 
 {
   if (bc::isValidGameConfig(config)) 
@@ -163,6 +170,7 @@ QString GameBridge::sequenceError(const std::string& sequence) const
   return {};
 }
 
+// Новый матч начинается с ввода секрета первым игроком. Настройки общие для двух раундов.
 void GameBridge::startMatch(int len, bool repeat, int limit) 
 {
   const bc::GameConfig config{len, repeat, limit};
@@ -217,6 +225,7 @@ void GameBridge::startMatch(int len, bool repeat, int limit)
   emit phaseChanged();
 }
 
+// Проверяем секрет, затем переключаем окно на ширму для передачи устройства.
 void GameBridge::submitSecret(const QString& secret) 
 {
   if (mode_ != Hotseat || phase_ != MakerSecret) 
@@ -261,6 +270,7 @@ void GameBridge::beginGuessing()
   emit phaseChanged();
 }
 
+// В матче вердикт вводит загадывающий игрок. После записи ядро проверяет победу и лимит.
 void GameBridge::submitVerdict(const QString& guess, int bulls, int cows) 
 {
   if (mode_ != Hotseat || phase_ != Playing) 
@@ -308,6 +318,7 @@ void GameBridge::finishHotseatRound(bool solved)
     reportGameWon();
   }
 
+  // Для достижения считаются взятые раунды. Угаданный секрет даёт раунд тому, кто отгадывал.
   if (matchOver && outcome.winner >= 0) 
   {
     const int loser = outcome.winner == 0 ? 1 : 0;
@@ -375,6 +386,7 @@ void GameBridge::finishHotseatRound(bool solved)
   emit roundEnded(outcome.winner, text);
 }
 
+// Первый секрет и список попыток очищаются. Итоги прошлого раунда остаются в match_.
 void GameBridge::nextRound() 
 {
   if (mode_ != Hotseat || bc::matchFinished(match_)) 
@@ -454,6 +466,7 @@ void GameBridge::startGame(int len, bool repeat, int limit)
   }
 }
 
+// Пресет заполняет форму. GameState создаётся при нажатии «Начать».
 QVariantMap GameBridge::presetSettings(int index) const 
 {
   if (!bc::isValidPresetIdx(index)) 
@@ -476,6 +489,7 @@ int GameBridge::presetForSettings(int len, bool repeat, int limit) const
   return bc::presetForSettings(bc::GameConfig{len, repeat, limit});
 }
 
+// В одиночной игре ядро считает вердикт. Мост обновляет экран, достижения и результат.
 void GameBridge::submitGuess(const QString& guess) 
 {
   if (phase_ != Playing) 
@@ -528,6 +542,7 @@ void GameBridge::submitGuess(const QString& guess)
       reportGameWon();
     }
 
+    // Сохраняем итог до уведомления экрана о завершении партии.
     recordFinishedGame(won);
     emit phaseChanged();
   }
@@ -557,6 +572,7 @@ void GameBridge::requestHint()
 
   emit hintUsedChanged();
   const bc::Hint hint = bc::makeHint(game_, rng_);
+  // В интерфейсе первая позиция обозначается числом 1.
   emit hintReady(hint.index + 1, hint.digit);
 }
 
@@ -613,6 +629,7 @@ QVariantMap GameBridge::statsSummary() const
   return out;
 }
 
+// Для экрана берём до 50 последних записей. Новые партии идут первыми.
 QVariantList GameBridge::historyList() const 
 {
   QVariantList out;
@@ -649,6 +666,7 @@ QVariantList GameBridge::recordsList() const
   return out;
 }
 
+// Сначала записываем пустое сохранение. Сбрасываем состояние в памяти после успешной записи.
 void GameBridge::clearStats() 
 {
   if (!store::saveStats({}, {})) 
@@ -711,6 +729,8 @@ QString GameBridge::rescaleSounds() const
   return sounds::scaledDir(settings_.volume);
 }
 
+// Сохраняем после одиночной партии, второго раунда матча и изменения настроек.
+// При ошибке загрузки обычная запись приостанавливается до явного сброса.
 void GameBridge::saveProgress() 
 {
   if (!tampered_ && !store::saveStats(stats_, settings_)) 
@@ -721,6 +741,7 @@ void GameBridge::saveProgress()
 
 // ---------------- достижения ----------------
 
+// Обновляем накопительные счётчики до проверки условий достижений.
 void GameBridge::reportAttempt(bc::EventMode mode) 
 {
   const bc::Feedback& last = game_.history.back();
@@ -755,6 +776,7 @@ void GameBridge::reportGameWon()
   grantAchievements(bc::onEvent(stats_.counters, event));
 }
 
+// Добавляем дату новой награды и сообщаем о ней QML один раз.
 void GameBridge::grantAchievements(const std::vector<bc::AchievementId>& ids)
 {
   bool any = false;
@@ -770,6 +792,7 @@ void GameBridge::grantAchievements(const std::vector<bc::AchievementId>& ids)
   if (any) emit achievementsChanged();
 }
 
+// Один бит соответствует одной цифре, совпавшей с секретом на своей позиции.
 unsigned GameBridge::lastAttemptBullDigits() const {
   const std::string& guess = game_.history.back().guess;
   unsigned mask = 0;
@@ -825,6 +848,7 @@ void GameBridge::recordFinishedGame(bool won)
     record.presetId = bc::presetByIdx(preset).nameId;
   }
 
+  // Ключ настроек объединяет одинаковые правила в таблице рекордов.
   record.settings = std::to_string(game_.config.length);
 
   if (game_.config.allowRepeat) 

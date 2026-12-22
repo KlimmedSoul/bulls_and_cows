@@ -1,3 +1,5 @@
+// Общий объект звука для QML. Проверяет, включён ли звук, и передаёт нужный WAV в AplayProcess.
+
 pragma Singleton
 import QtQuick
 import bulls_and_cows

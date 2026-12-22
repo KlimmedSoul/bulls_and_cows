@@ -1,3 +1,5 @@
+# Корневая сборка. Собирает ядро C++17 отдельно и подключает приложение Qt при BC_BUILD_UI.
+
 cmake_minimum_required(VERSION 3.21)
 
 project(BullsAndCows
@@ -9,6 +11,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Флаг OFF оставляет библиотеку с правилами без зависимостей от Qt.
 option(BC_BUILD_UI "Build the Qt6/QML application (requires Qt6)" ON)
 
 add_library(bc_core STATIC
@@ -23,6 +26,7 @@ add_library(bc_core STATIC
   src/core/achievements.cpp
   src/core/pastuh.cpp)
 
+# Приложение подключает заголовки ядра по путям вида core/game.hpp.
 target_include_directories(bc_core
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)
 

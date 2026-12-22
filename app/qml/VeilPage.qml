@@ -1,3 +1,5 @@
+// Ширма между вводом секрета и началом раунда вдвоём. Позволяет передать устройство отгадывающему.
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls

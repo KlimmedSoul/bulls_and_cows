@@ -1,3 +1,5 @@
+// Жизненный цикл партии. Создаёт секрет, оценивает одиночную попытку и определяет итог по истории.
+
 #include "core/game.hpp"
 
 #include <cstddef>
@@ -8,6 +10,7 @@
 namespace bc 
 {
 
+  // В одиночной игре секрет генерируется. В матче мост передаёт секрет загадывающего.
   GameState createGame(const GameConfig& config, std::mt19937& rng, const std::string& secret) 
   {
     if (secret.empty()) 
@@ -35,6 +38,7 @@ namespace bc
     return score;
   }
 
+  // Проверка победы идёт первой, чтобы последняя допустимая попытка могла выиграть.
   GameResult gameResult(const GameState& game) noexcept 
   {
     if (!game.history.empty() && game.history.back().score.bulls == game.config.length) 

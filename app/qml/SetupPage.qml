@@ -1,3 +1,5 @@
+// Форма настроек партии. Пресеты заполняют поля, а кнопка «Начать» передаёт настройки в мост.
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
@@ -10,6 +12,7 @@ Page {
     property var win: null
     onWindowChanged: if (page.window) win = page.window
 
+    // Подсветка пресета зависит от текущих значений формы.
     readonly property int preset: bridge.presetForSettings(lenSpin.value, repSwitch.checked, limitSpin.value)
 
     ColumnLayout 

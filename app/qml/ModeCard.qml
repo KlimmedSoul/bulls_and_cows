@@ -1,3 +1,5 @@
+// Кнопка выбора режима на главном экране. Отвечает за подписи, внешний вид и состояния кнопки.
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
