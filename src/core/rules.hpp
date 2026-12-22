@@ -1,17 +1,21 @@
 #pragma once
 
+#include <string>
+
 namespace bc {
 
-/// Параметры игры «Быки и коровы».
 struct GameConfig {
-  /// Длина последовательности, допускаются значения [2, 10].
   int length = 4;
   bool allowRepeat = false;
+  int attemptLimit = 0;  // 0 — играть без лимита
 };
 
-/// Проверка без исключения; validate — с \throws std::invalid_argument.
-bool isValidGameConfig(const GameConfig& cfg) noexcept;
+enum class SequenceError { None, WrongLength, NonDigit, RepeatedDigit };
 
-void validateGameConfig(const GameConfig& cfg);
+bool isValidGameConfig(const GameConfig& config) noexcept;
+void validateGameConfig(const GameConfig& config);
+
+SequenceError checkSequence(const std::string& sequence,
+                            const GameConfig& config) noexcept;
 
 }  // namespace bc

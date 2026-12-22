@@ -4,9 +4,9 @@ namespace bc {
 namespace {
 
 constexpr Preset kPresets[] = {
-    {"novice", {3, false}, 15},
-    {"classic", {4, false}, 10},
-    {"master", {6, true}, 12},
+    {"novice", {3, false, 15}},
+    {"classic", {4, false, 10}},
+    {"master", {6, true, 12}},
 };
 
 }  // namespace
@@ -21,17 +21,14 @@ bool isValidPresetIdx(int idx) noexcept {
 
 const Preset& presetByIdx(int idx) { return kPresets[idx]; }
 
-int presetForSettings(const GameConfig& cfg, int attemptLimit) noexcept {
+int presetForSettings(const GameConfig& config) noexcept {
   for (int i = 0; i < presetCount(); ++i) {
-    const Preset& p = kPresets[i];
-    if (p.config.length != cfg.length ||
-        p.config.allowRepeat != cfg.allowRepeat) {
-      continue;
+    const GameConfig& preset = kPresets[i].config;
+    if (preset.length == config.length &&
+        preset.allowRepeat == config.allowRepeat &&
+        preset.attemptLimit == config.attemptLimit) {
+      return i;
     }
-    if (attemptLimit >= 0 && p.attemptLimit != attemptLimit) {
-      continue;
-    }
-    return i;
   }
   return -1;
 }

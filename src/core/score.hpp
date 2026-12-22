@@ -14,10 +14,8 @@ struct Score {
 
 /// Оценивает попытку относительно секрета. Коровы считаются по минимуму
 /// остаточных вхождений каждой цифры — корректно при повторах.
-/// \throws std::invalid_argument при некорректных cfg/secret/guess.
-/// Исключения вместо optional: это нарушения контракта (UI валидирует ввод
-/// до вызова), их перехватывают на границе UI.
+/// \throws std::invalid_argument при некорректных настройках, секрете или попытке.
 Score evaluate(const std::string& secret, const std::string& guess,
-               const GameConfig& cfg);
+               const GameConfig& config);
 
 }  // namespace bc

@@ -1,16 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
-  <!-- Пастух, морда Angry (злится: Б>0). Палитра — как в pastuh.svg. -->
-  <rect x="56" y="12" width="4" height="58" rx="2" fill="#8B7D63"/>
-  <circle cx="58" cy="10" r="4.5" fill="#8B7D63"/>
-  <path d="M13 72 Q13 47 28 44 Q43 47 43 72 Z" fill="#8B7D63"/>
-  <rect x="36" y="47" width="21" height="5" rx="2.5" fill="#8B7D63"/>
-  <path d="M17 41 Q28 37 39 41 L37 49 Q28 45.5 19 49 Z" fill="#2080B8"/>
-  <circle cx="28" cy="31" r="11" fill="#A8791C"/>
-  <path d="M15 21 Q15 6 28 6 Q41 6 41 21 Z" fill="#8B7D63"/>
-  <ellipse cx="28" cy="21" rx="17" ry="4.5" fill="#8B7D63"/>
-  <rect x="20.5" y="25" width="7" height="1.7" rx="0.85" fill="#1D75A8" transform="rotate(20 24 25.85)"/>
-  <rect x="28.5" y="25" width="7" height="1.7" rx="0.85" fill="#1D75A8" transform="rotate(-20 32 25.85)"/>
-  <circle cx="24" cy="29.5" r="1.4" fill="#1D75A8"/>
-  <circle cx="32" cy="29.5" r="1.4" fill="#1D75A8"/>
-  <path d="M23.5 37 Q28 34 32.5 37 Q28 35.6 23.5 37 Z" fill="#1D75A8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">
+  <!-- Посох и куртка -->
+  <path d="M124 137 V59 C124 48 130 43 137 44 C144 45 147 51 145 57"
+        fill="none" stroke="#9C6F3C" stroke-width="8" stroke-linecap="round"/>
+  <path d="M124 137 V59 C124 48 130 43 137 44 C144 45 147 51 145 57"
+        fill="none" stroke="#FFE5B5" stroke-width="2.5" stroke-linecap="round"/>
+
+  <path d="M18 137 C21 116 38 102 59 98 H80 C102 100 118 114 120 137
+           Q72 150 23 138 Z" fill="#5B825E"/>
+  <path d="M29 133 Q36 117 50 112 M110 133 Q103 117 90 111 M74 121 V141"
+        fill="none" stroke="#222E23" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="82" cy="134" r="2.6" fill="#FFE5B5"/>
+
+  <!-- Шейный платок -->
+  <g transform="translate(0 7)">
+    <path d="M49 102 Q67 114 88 103 L90 111 Q84 120 67 126 L59 114
+             Q54 120 43 119 L47 110 Q43 109 42 104 Z"
+          fill="#3484AE" stroke="#19303D" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M64 113 Q71 120 79 120 Q76 114 73 111"
+          fill="#3484AE" stroke="#19303D" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="60" cy="111" r="5" fill="#3484AE" stroke="#19303D" stroke-width="2.6"/>
+  </g>
+
+  <!-- Лицо, борода и проседь -->
+  <path d="M41 62 C31 55 27 63 29 70 Q30 81 42 81
+           M97 62 C107 55 111 63 109 70 Q108 81 96 81"
+        fill="#FFE5B5" stroke="#8B7D63" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M40 48 Q47 39 69 39 Q92 39 99 48 L99 75
+           Q99 88 90 96 L80 104 Q69 110 58 104 L48 96 Q39 88 39 75 Z"
+        fill="#FFE5B5" stroke="#8B7D63" stroke-width="3.5"/>
+  <path d="M39 64 Q43 68 46 76 Q50 82 55 86
+           Q57 98 69 100 Q81 98 83 86 Q88 82 92 76
+           Q95 68 99 64 L98 82 Q98 96 88 107 L81 114
+           Q69 119 57 114 L50 107 Q40 96 40 82 Z" fill="#604C3D"/>
+  <path d="M39 51 Q69 42 99 51 L99 66 Q96 70 94 72 L93 56
+           Q83 61 72 56 Q59 61 46 56 L44 72 Q41 69 39 66 Z"
+        fill="#604C3D"/>
+  <path d="M42 60 Q42 65 44 69 M96 60 Q96 65 94 69
+           M46 86 Q47 92 51 96 M92 86 Q91 92 87 96
+           M56 102 Q59 108 64 110 M82 102 Q79 108 74 110"
+        fill="none" stroke="#D8C6AB" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M45 75 L48 76 M90 76 L93 75"
+        fill="none" stroke="#8B7054" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- Соломенная шляпа -->
+  <path d="M38 38 L44 22 Q48 12 60 14 L68 16 Q74 17 81 14
+           Q95 12 99 25 L103 36 Q119 39 117 46
+           C116 53 93 57 70 57 C42 57 19 51 20 44 Q22 39 38 38 Z"
+        fill="#FFE5B5" stroke="#A57235" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M41 31 Q68 39 101 30 L103 39 Q73 49 37 40 Z" fill="#344B2E"/>
+  <path d="M50 25 Q55 20 62 22 M31 45 Q48 53 72 52 M99 48 Q104 47 108 45"
+        fill="none" stroke="#875B2C" stroke-width="2.6" stroke-linecap="round"/>
+
+  <path d="M53 86 Q58 81 65 82 Q69 84 73 82 Q80 81 85 86
+           Q80 88 75 85 Q69 87 63 85 Q58 88 53 86 Z" fill="#604C3D"/>
+
+  <!-- Мимика -->
+  <g fill="#2D221B">
+    <ellipse cx="57" cy="73" rx="2.9" ry="3.3"/>
+    <ellipse cx="81" cy="73" rx="2.9" ry="3.3"/>
+  </g>
+  <path d="M48 62 L62 69 M90 62 L76 69 M68 73 Q64 79 68 80 Q71 81 73 79 M59 94 Q69 83 80 94"
+        fill="none" stroke="#2D221B" stroke-width="3.8" stroke-linecap="round"/>
 </svg>

@@ -137,8 +137,16 @@ ApplicationWindow {
         onTriggered: AudioKit.soundsDir = bridge.rescaleSounds()
     }
 
+    ToolTip {
+        id: saveError
+        parent: win.contentItem
+        x: (parent.width - width) / 2
+        y: parent.height - height - 12
+    }
+
     Connections {
         target: bridge
+        function onSaveFailed(message) { saveError.show(message, 5000) }
         function onPhaseChanged() {
             if (bridge.phase === GameBridge.Playing) {
                 // Setup теперь не на дне стека — ориентируемся на текущий экран

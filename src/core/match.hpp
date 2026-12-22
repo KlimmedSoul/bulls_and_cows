@@ -13,13 +13,6 @@ constexpr Turn otherTurn(Turn turn) noexcept {
   return turn == Turn::Player1 ? Turn::Player2 : Turn::Player1;
 }
 
-/// Настройки одного раунда; одинаковы для обоих раундов матча.
-struct RoundConfig {
-  int length = 4;
-  bool allowRepeat = false;
-  int attemptLimit = 0;  // 0 — играть без лимита
-};
-
 /// Раундов в матче ровно два: по одному в каждой роли.
 inline constexpr int kMatchRounds = 2;
 
@@ -30,7 +23,6 @@ inline constexpr int kMatchRounds = 2;
 ///    итоговых результатов, а не накопление по раундам;
 ///  - maker — кто загадывает ТЕКУЩИЙ раунд, отгадывает otherTurn(maker).
 struct MatchState {
-  RoundConfig config;
   int round = 0;                     // завершённых раундов
   Turn maker = Turn::Player1;        // кто загадывает в текущем раунде
   int wins[2] = {0, 0};              // победы игроков (индекс — turnIndex)
@@ -50,9 +42,6 @@ struct RoundOutcome {
   int winner;        // 0/1, -1 — победителя нет
   RoundResult result;
 };
-
-/// Новый матч: раундов фиксировано kMatchRounds, первым загадывает Player1.
-MatchState startMatch(const RoundConfig& config);
 
 /// Завершает текущий раунд (отгадывал otherTurn(maker)): результат вносится,
 /// раунд засчитан, роли поменяны. На последнем раунде дополнительно считается

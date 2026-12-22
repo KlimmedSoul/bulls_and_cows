@@ -2,12 +2,6 @@
 
 namespace bc {
 
-MatchState startMatch(const RoundConfig& config) {
-  MatchState match;
-  match.config = config;
-  return match;  // round == 0, первым загадывает Player1
-}
-
 RoundOutcome finishRound(MatchState& match, bool guessed, int attemptsTaken) {
   const int guesser = turnIndex(otherTurn(match.maker));
   match.guessed[guesser] = guessed;
