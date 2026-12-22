@@ -27,7 +27,7 @@ namespace bc {
       out.winner = match.guessed[0] ? 0 : 1;
     } else 
     {
-      out.result = RoundResult::Draw;  // оба промахнулись или поровну попыток
+      out.result = RoundResult::Draw;
       out.winner = -1;
     }
 

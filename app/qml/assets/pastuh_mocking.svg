@@ -1,5 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">
-  <!-- Посох и куртка -->
   <path d="M124 137 V59 C124 48 130 43 137 44 C144 45 147 51 145 57"
         fill="none" stroke="#9C6F3C" stroke-width="8" stroke-linecap="round"/>
   <path d="M124 137 V59 C124 48 130 43 137 44 C144 45 147 51 145 57"
@@ -11,7 +10,6 @@
         fill="none" stroke="#222E23" stroke-width="3" stroke-linecap="round"/>
   <circle cx="82" cy="134" r="2.6" fill="#FFE5B5"/>
 
-  <!-- Шейный платок -->
   <g transform="translate(0 7)">
     <path d="M49 102 Q67 114 88 103 L90 111 Q84 120 67 126 L59 114
              Q54 120 43 119 L47 110 Q43 109 42 104 Z"
@@ -21,7 +19,6 @@
     <circle cx="60" cy="111" r="5" fill="#3484AE" stroke="#19303D" stroke-width="2.6"/>
   </g>
 
-  <!-- Лицо, борода и проседь -->
   <path d="M41 62 C31 55 27 63 29 70 Q30 81 42 81
            M97 62 C107 55 111 63 109 70 Q108 81 96 81"
         fill="#FFE5B5" stroke="#8B7D63" stroke-width="3.5" stroke-linecap="round"/>
@@ -42,7 +39,6 @@
   <path d="M45 75 L48 76 M90 76 L93 75"
         fill="none" stroke="#8B7054" stroke-width="1.8" stroke-linecap="round"/>
 
-  <!-- Соломенная шляпа -->
   <path d="M38 38 L44 22 Q48 12 60 14 L68 16 Q74 17 81 14
            Q95 12 99 25 L103 36 Q119 39 117 46
            C116 53 93 57 70 57 C42 57 19 51 20 44 Q22 39 38 38 Z"
@@ -54,7 +50,6 @@
   <path d="M53 86 Q58 81 65 82 Q69 84 73 82 Q80 81 85 86
            Q80 88 75 85 Q69 87 63 85 Q58 88 53 86 Z" fill="#604C3D"/>
 
-  <!-- Мимика -->
   <ellipse cx="83" cy="72" rx="2.8" ry="3.5" fill="#2D221B"/>
   <path d="M50 65 Q55 64 60 66 M50 73 Q55 77 60 73
            M78 64 Q83 59 88 63 M68 73 Q64 79 68 80 Q71 81 73 79"

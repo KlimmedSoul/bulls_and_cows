@@ -65,7 +65,7 @@ ApplicationWindow {
 
     header: ToolBar 
     {
-        Material.primary: win.devilish ? "#1A0508" : win.dark ? "#182136" : "#F5EEDF" // шапка = bg (02-токены)
+        Material.primary: win.devilish ? "#1A0508" : win.dark ? "#182136" : "#F5EEDF"
         RowLayout 
         {
             anchors.fill: parent
@@ -172,7 +172,7 @@ ApplicationWindow {
                 stack.pop(null)
             }
         }
-        
+
         function onResolutionChanged() { applyResolution() }
         function onFullscreenChanged() { applyFullscreen() }
         function onVolumeChanged() { rescaleSounds.restart() }

@@ -11,7 +11,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(BC_BUILD_UI "Build the Qt6/QML application (requires Qt6)" ON)
 
-# Игровое ядро: чистый C++17 без зависимостей от Qt.
 add_library(bc_core STATIC
   src/core/rules.cpp
   src/core/score.cpp
