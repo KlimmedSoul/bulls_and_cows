@@ -2,9 +2,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Тост награды (06-попапы): карточка 🏆 + название, фейд 200/150, авто-
-// скрытие через 3 с. Очередь до 2 — лишние вытесняют самые старые.
-// Окно кэширует хост (у Popup-подобных элементов нет Window.window).
 Rectangle {
     id: toast
     property var win: null

@@ -4,8 +4,6 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// Подтверждающая модалка (сброс статистики). win передаёт хост-страница;
-// цвета — guarded-алиасы: контрол может родиться до присоединения к окну.
 Popup {
     id: pop
     property var win: null

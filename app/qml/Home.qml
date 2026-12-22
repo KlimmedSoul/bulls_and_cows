@@ -3,33 +3,34 @@ import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Экран 1: стартовый — маскот, карточка режима, заглушка рекордов.
 Page {
     id: home
     objectName: "HomePage"
-    // Кэш окна — см. комментарий в GamePage.qml.
     property var win: null
     onWindowChanged: if (home.window) win = home.window
     readonly property bool wide: width >= 720
 
-    Component.onCompleted: {
-        if (!win)
-            win = Window.window
+    Component.onCompleted: 
+    {
+        if (!win) win = Window.window
     }
 
-    ColumnLayout {
+    ColumnLayout 
+    {
         anchors.centerIn: parent
         width: Math.min(home.wide ? 660 : 340, parent.width - 32)
         spacing: home.wide ? 18 : 12
 
-        Image {
+        Image 
+        {
             source: home.win ? home.win.logo : ""
             sourceSize.height: 150
             fillMode: Image.PreserveAspectFit
             Layout.alignment: Qt.AlignHCenter
         }
 
-        Label {
+        Label 
+        {
             text: qsTr("Быки и коровы")
             font.pixelSize: home.wide ? 34 : 28
             font.bold: true
@@ -37,14 +38,16 @@ Page {
             Layout.alignment: Qt.AlignHCenter
         }
 
-        GridLayout {
+        GridLayout 
+        {
             columns: home.wide ? 2 : 1
             columnSpacing: 12
             rowSpacing: 10
             Layout.fillWidth: true
             Layout.topMargin: 6
 
-            ModeCard {
+            ModeCard 
+            {
                 id: cardGuess
                 objectName: "CardGuess"
                 win: home.win
@@ -57,7 +60,8 @@ Page {
                 onClicked: home.win.stackView.push("SetupPage.qml")
             }
 
-            ModeCard {
+            ModeCard 
+            {
                 id: cardHotseat
                 objectName: "CardHotseat"
                 win: home.win
@@ -71,7 +75,8 @@ Page {
             }
         }
 
-        Button {
+        Button 
+        {
             text: qsTr("🏆  Прогресс и рекорды")
             flat: true
             Layout.alignment: Qt.AlignHCenter

@@ -5,26 +5,17 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    // 1280×720 (HD) — дефолтный пресет настроек; реальные размер и fullscreen
-    // приходят из сейва в Component.onCompleted (без сейва — те же значения).
     width: 1280
     height: 720
     minimumWidth: 400
     visible: true
     title: win.devilish ? qsTr("Быки и Коровы 👹") : qsTr("Быки и коровы")
 
-    // Home/Setup пушат экраны через окно (id в стеке виден только этому файлу).
     property alias stackView: stack
 
-    // токены палитры «вечерний луг»: 02-design-tokens.md
     property bool dark: false
-    // Дьявольский режим — пасхалка античита при подделанном сохранении
-    // (bridge.tampered). Палитра devilish-palette.md; приоритет над dark/light,
-    // при false «вечерний луг» не меняется.
     readonly property bool devilish: bridge.tampered
-    // все числа в UI подменены на это (приёмка пасхалки)
     readonly property string doom: "66666666"
-    /// Числа в текст: наружу — doom, иначе обычное значение.
     function num(n) { return devilish ? doom : String(n) }
 
     readonly property color bull:    devilish ? "#FF4A1C" : dark ? "#F0964B" : "#C2611E"
@@ -37,81 +28,92 @@ ApplicationWindow {
     readonly property color ink:     devilish ? "#F2DCCB" : dark ? "#EAE6DA" : "#3B3122"
     readonly property color accent:  devilish ? "#FF4A1C" : dark ? "#6FBE8E" : "#3E7A50"
     readonly property url logo:      dark || devilish ? "assets/logo_dark.svg" : "assets/logo.svg"
-    readonly property string mono: Qt.fontFamilies().includes("JetBrains Mono")
-                                   ? "JetBrains Mono" : "monospace"
+    readonly property string mono: Qt.fontFamilies().includes("JetBrains Mono") ? "JetBrains Mono" : "monospace"
 
-    // единственная точка темо-переключения: Material.* токены
     Material.theme: dark || devilish ? Material.Dark : Material.Light
 
-    // путь к распакованным звукам — контекстное свойство, а синглтон их не
-    // видит: прокидываем вручную (пустая строка — приложение молчит).
-    Component.onCompleted: {
+    Component.onCompleted: 
+    {
         AudioKit.soundsDir = soundsDir
         applyResolution()
-        if (bridge.fullscreen)
-            win.showFullScreen()
+
+        if (bridge.fullscreen) win.showFullScreen()
     }
 
-    // Настройки из сейва применяем здесь: мост окно не видит (spec-pr-settings).
-    function applyResolution() {
+    function applyResolution() 
+    {
         const wh = bridge.resolution.split("x")
         win.width = parseInt(wh[0], 10)
         win.height = parseInt(wh[1], 10)
     }
-    function applyFullscreen() {
-        if (bridge.fullscreen) {
+    function applyFullscreen() 
+    {
+        if (bridge.fullscreen) 
+        {
             win.showFullScreen()
-        } else {
+        } 
+        else 
+        {
             win.showNormal()
-            applyResolution()  // на выход из full-screen — назад к выбранному пресету
+            applyResolution()
         }
     }
+
     Material.accent: win.accent
     Material.background: devilish ? "#1A0508" : dark ? "#182136" : "#F5EEDF"
     Material.foreground: win.ink
 
-    header: ToolBar {
+    header: ToolBar 
+    {
         Material.primary: win.devilish ? "#1A0508" : win.dark ? "#182136" : "#F5EEDF" // шапка = bg (02-токены)
-        RowLayout {
+        RowLayout 
+        {
             anchors.fill: parent
             anchors.leftMargin: 4
             anchors.rightMargin: 8
-            ToolButton {
+            ToolButton 
+            {
                 text: "←"
                 font.pixelSize: 20
-                // на SettingsPage — своя «Назад» (возврат туда, откуда позвали,
-                // без reset идущей партии), глобальная кнопка не нужна
-                visible: stack.depth > 1
-                         && (!stack.currentItem
-                             || stack.currentItem.objectName !== "SettingsPage")
-                onClicked: {
-                    // выход из идущей партии; reset сам по себе не «возврат на Home»
+                visible: stack.depth > 1 && (!stack.currentItem || stack.currentItem.objectName !== "SettingsPage")
+                onClicked: 
+                {
                     bridge.reset()
-                    if (stack.depth > 1)
-                        stack.pop(null)
+                    if (stack.depth > 1) stack.pop(null)
                 }
             }
-            Label {
+
+            Label 
+            {
                 text: qsTr("Быки и коровы")
                 font.pixelSize: 18
                 Layout.leftMargin: stack.depth > 1 ? 0 : 12
             }
-            Item { Layout.fillWidth: true }
-            ToolButton {
+
+            Item 
+            { 
+                Layout.fillWidth: true 
+            }
+
+            ToolButton 
+            {
                 objectName: "SettingsToggle"
                 text: "⚙"
                 font.pixelSize: 20
-                visible: !stack.currentItem
-                         || stack.currentItem.objectName !== "SettingsPage"
+                visible: !stack.currentItem || stack.currentItem.objectName !== "SettingsPage"
                 onClicked: stack.push("SettingsPage.qml")
             }
-            ToolButton {
+
+            ToolButton 
+            {
                 objectName: "SoundToggle"
                 text: AudioKit.soundOn ? "🔊" : "⚪︎"
                 font.pixelSize: 20
                 onClicked: AudioKit.soundOn = !AudioKit.soundOn
             }
-            ToolButton {
+
+            ToolButton 
+            {
                 text: win.dark ? "☀" : "☾"
                 font.pixelSize: 20
                 onClicked: win.dark = !win.dark
@@ -119,7 +121,8 @@ ApplicationWindow {
         }
     }
 
-    StackView {
+    StackView 
+    {
         id: stack
         anchors.fill: parent
         initialItem: "Home.qml"
@@ -129,44 +132,47 @@ ApplicationWindow {
         popExit:   Transition { PropertyAnimation { property: "opacity"; from: 1; to: 0; duration: 150 } }
     }
 
-    // Громкость: aplay её не знает — после драга слайдера (дебаунс ~300 мс)
-    // перегенерируем scaled-копии wav и меняем каталог AudioKit'у.
-    Timer {
+    Timer 
+    {
         id: rescaleSounds
         interval: 300
         onTriggered: AudioKit.soundsDir = bridge.rescaleSounds()
     }
 
-    ToolTip {
+    ToolTip 
+    {
         id: saveError
         parent: win.contentItem
         x: (parent.width - width) / 2
         y: parent.height - height - 12
     }
 
-    Connections {
+    Connections 
+    {
         target: bridge
         function onSaveFailed(message) { saveError.show(message, 5000) }
         function onPhaseChanged() {
-            if (bridge.phase === GameBridge.Playing) {
-                // Setup теперь не на дне стека — ориентируемся на текущий экран
+            if (bridge.phase === GameBridge.Playing) 
+            {
                 const cur = stack.currentItem
-                if (!cur || cur.objectName === "VeilPage")
-                    // хот-сит: после ширмы игра идёт ВМЕСТО неё, Veil не
-                    // переживает раунд под GamePage
-                    stack.replace("GamePage.qml")
-                else if (cur.objectName !== "GamePage")
-                    stack.push("GamePage.qml")
-            } else if (bridge.phase === GameBridge.MakerSecret) {
-                // хот-сит: «загадай число» идёт вместо текущей страницы,
-                // стек матча не разрастается (Setup/Veil/GamePage сменяются)
+                if (!cur || cur.objectName === "VeilPage") stack.replace("GamePage.qml")
+                else if (cur.objectName !== "GamePage") stack.push("GamePage.qml")
+
+            } 
+            else if (bridge.phase === GameBridge.MakerSecret) 
+            {
                 stack.replace("HotseatSecretPage.qml")
-            } else if (bridge.phase === GameBridge.Veil) {
+            } 
+            else if (bridge.phase === GameBridge.Veil) 
+            {
                 stack.replace("VeilPage.qml")
-            } else if (bridge.phase === GameBridge.Setup && stack.depth > 1) {
+            } 
+            else if (bridge.phase === GameBridge.Setup && stack.depth > 1) 
+            {
                 stack.pop(null)
             }
         }
+        
         function onResolutionChanged() { applyResolution() }
         function onFullscreenChanged() { applyFullscreen() }
         function onVolumeChanged() { rescaleSounds.restart() }

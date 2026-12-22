@@ -3,96 +3,119 @@ import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 
-Page {
+Page 
+{
     id: game
     objectName: "GamePage"
-    // Окно кэшируется на первом attached-значении: при pop-переходе StackView
-    // страница отсоединяется от окна ещё до уничтожения, и прямая привязка к
-    // Window.window пересчитывается в null — все win.* биндинги тогда сыпят
-    // TypeError в stderr.
     property var win: null
     onWindowChanged: if (game.window) win = game.window
-    // На длинах 7+ колонка попыток уходит в компактный режим без пробелов,
-    // иначе столбец распирается и наезжает на Б/К.
-    readonly property int attemptW: bridge.length <= 6
-                                    ? bridge.length * 24 + 8
-                                    : bridge.length * 12 + 8
+    readonly property int attemptW: bridge.length <= 6 ? bridge.length * 24 + 8 : bridge.length * 12 + 8
     readonly property int attemptFont: bridge.length <= 6 ? 20 : 15
-    // последняя строка — из уже синхронизированной модели, без чтения bridge.history
     readonly property var lastRow: rows.count > 0 ? rows.get(rows.count - 1) : null
-    // итог партии: немодалная плашка поверх верха истории (история остаётся видна)
-    readonly property bool ended: bridge.phase === GameBridge.Won
-                                  || bridge.phase === GameBridge.Lost
+    readonly property bool ended: bridge.phase === GameBridge.Won || bridge.phase === GameBridge.Lost
     property bool bannerCollapsed: false
-    // Хот-сит: эта страница ещё и экран отгадывающего, но вердикт вводит
-    // судья-человек (единственный экран с ручными +/- в приложении).
     readonly property bool hotseat: bridge.mode === GameBridge.Hotseat
     property int verdictBulls: 0
     property int verdictCows: 0
 
-    ListModel { id: rows }
+    ListModel 
+    { 
+        id: rows 
+    }
 
-    function plural(n, one, few, many) {
+    function plural(n, one, few, many) 
+    {
         const a = n % 100, b = n % 10
+
         if (a >= 11 && a <= 14) return many
         if (b === 1) return one
         if (b >= 2 && b <= 4) return few
+
         return many
     }
 
-    function syncRows() {
+    function syncRows() 
+    {
         const h = bridge.history
-        if (rows.count === h.length - 1) {
+        if (rows.count === h.length - 1) 
+        {
             rows.append(h[h.length - 1])
-        } else {
+        }
+
+        else 
+        {
             rows.clear()
-            for (let i = 0; i < h.length; ++i)
+            for (let i = 0; i < h.length; ++i) 
+            {
                 rows.append(h[i])
+            }
         }
     }
 
-    Component.onCompleted: {
+
+    Component.onCompleted: 
+    {
         syncRows()
-        if (!win)
-            win = Window.window
+        if (!win) win = Window.window
     }
 
-    Connections {
+    Connections 
+    {
         target: bridge
-        function onHistoryChanged() {
+        function onHistoryChanged() 
+        {
             game.syncRows()
             guessField.clear()
             game.verdictBulls = 0
             game.verdictCows = 0
         }
-        function onErrorOccurred(message) { errText.text = message }
-        function onHintReady(position, digit) {
-            hintText.text = qsTr("Цифра %1 на позиции %2")
-                            .arg(game.win.num(digit)).arg(game.win.num(position))
+
+        function onErrorOccurred(message) 
+        { 
+            errText.text = message 
         }
-        function onPhaseChanged() {
-            if (bridge.phase === GameBridge.Playing) {
+
+        function onHintReady(position, digit) 
+        {
+            hintText.text = qsTr("Цифра %1 на позиции %2").arg(game.win.num(digit)).arg(game.win.num(position))
+        }
+
+        function onPhaseChanged() 
+        {
+            if (bridge.phase === GameBridge.Playing) 
+            {
                 hintText.text = ""
                 pastuh.resetFace()
                 pastuh.pinned = false
-            } else if (bridge.phase === GameBridge.Won) {
-                AudioKit.playWin()   // финал партии (одиночной или раунда хот-сита)
-                pastuh.pinned = true  // итог: морда и облачко остаются
-            } else if (bridge.phase === GameBridge.Lost) {
+            } 
+            else if (bridge.phase === GameBridge.Won) 
+            {
+                AudioKit.playWin()
+                pastuh.pinned = true
+            } 
+            else if (bridge.phase === GameBridge.Lost) 
+            {
                 AudioKit.playLose()
                 pastuh.pinned = true
             }
+
             game.bannerCollapsed = false
         }
-        function onPastuhEmotion(emotion) { pastuh.react(emotion) }
-        function onAchievementUnlocked(achId, title) {
+
+        function onPastuhEmotion(emotion) 
+        { 
+            pastuh.react(emotion) 
+        }
+
+        function onAchievementUnlocked(achId, title) 
+        {
             AudioKit.playAchievement()
             achToast.add(title)
         }
     }
 
-    // Тост награды — поверх всего на GamePage (06-попапы, очередь до 2).
-    AchievementToast {
+    AchievementToast 
+    {
         id: achToast
         objectName: "AchievementToast"
         z: 100
@@ -102,59 +125,63 @@ Page {
         win: game.win
     }
 
-    GridLayout {
+    GridLayout 
+    {
         anchors.fill: parent
         anchors.margins: 16
         columns: game.width >= 600 ? 2 : 1
         columnSpacing: 24
         rowSpacing: 16
 
-        ColumnLayout {
+        ColumnLayout 
+        {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.rowSpan: 2
             Layout.maximumWidth: game.width >= 600 ? 380 : 480
             spacing: 12
 
-            RowLayout {
+            RowLayout 
+            {
                 spacing: 12
-                Label {
-                    text: bridge.attemptLimit > 0
-                          ? qsTr("Попыток %1 / %2")
+                Label 
+                {
+                    text: bridge.attemptLimit > 0 ? qsTr("Попыток %1 / %2")
                                 .arg(game.win.num(bridge.attemptsUsed))
-                                .arg(game.win.num(bridge.attemptLimit))
-                          : qsTr("Попыток %1").arg(game.win.num(bridge.attemptsUsed))
-                    color: bridge.attemptLimit > 0
-                           && bridge.attemptLimit - bridge.attemptsUsed <= 2
-                           ? game.win.error : game.win.sub
+                                .arg(game.win.num(bridge.attemptLimit)) : qsTr("Попыток %1").arg(game.win.num(bridge.attemptsUsed))
+                    color: bridge.attemptLimit > 0 && bridge.attemptLimit - bridge.attemptsUsed <= 2 ? game.win.error : game.win.sub
                     font.pixelSize: 12
                 }
-                ProgressBar {
+
+                ProgressBar 
+                {
                     visible: bridge.attemptLimit > 0
                     Layout.fillWidth: true
                     from: 0
                     to: bridge.attemptLimit
                     value: bridge.attemptsUsed
-                    Behavior on value { NumberAnimation { duration: 200 } }
+                    Behavior on value 
+                    { 
+                        NumberAnimation 
+                        { 
+                            duration: 200 
+                        } 
+                    }
                 }
             }
 
-            Item { Layout.preferredHeight: 12 }
+            Item 
+            { 
+                Layout.preferredHeight: 12 
+            }
 
-            // Строка вердикта: равные фиксированные preferredWidth у меток —
-            // база распределения в RowLayout не должна зависеть от implicit
-            // (иначе при смене вердикта половины делятся пропорционально new
-            // implicit и центры меток/«·» ездят на десятки px). Габариты и
-            // позиции статичны при любом вердикте; длинный текст центрируется
-            // в своей половине и переполняет её симметрично в поля колонки.
-            RowLayout {
+            RowLayout 
+            {
                 Layout.fillWidth: true
                 spacing: 10
-                Label {
-                    text: game.lastRow
-                          ? game.win.num(game.lastRow.bulls) + " "
-                            + game.plural(game.lastRow.bulls, "бык", "быка", "быков")
-                          : "—"
+                Label 
+                {
+                    text: game.lastRow ? game.win.num(game.lastRow.bulls) + " " + game.plural(game.lastRow.bulls, "бык", "быка", "быков") : "—"
                     color: game.lastRow ? game.win.bull : game.win.sub
                     font.pixelSize: 40
                     font.bold: true
@@ -164,21 +191,20 @@ Page {
                     Layout.minimumWidth: 0
                     horizontalAlignment: Text.AlignHCenter
                 }
-                Label {
+
+                Label 
+                {
                     text: "·"
                     color: game.win.sub
                     font.pixelSize: 40
-                    // разделитель — фиксированная ширина (не зависит от вердикта),
-                    // метки равные ⇒ «·» стоит ровно в центре колонки
                     Layout.preferredWidth: implicitWidth
                     Layout.minimumWidth: implicitWidth
                     Layout.maximumWidth: implicitWidth
                 }
-                Label {
-                    text: game.lastRow
-                          ? game.win.num(game.lastRow.cows) + " "
-                            + game.plural(game.lastRow.cows, "корова", "коровы", "коров")
-                          : "—"
+
+                Label 
+                {
+                    text: game.lastRow ? game.win.num(game.lastRow.cows) + " " + game.plural(game.lastRow.cows, "корова", "коровы", "коров") : "—"
                     color: game.lastRow ? game.win.cow : game.win.sub
                     font.pixelSize: 40
                     font.bold: true
@@ -190,13 +216,8 @@ Page {
                 }
             }
 
-            // Пастух — ИИ-загадчик: под строкой вердикта, крупный 150 px
-            // (решение заказчика 2026-12-03): в левой колонке под вердиктом
-            // постоянно свободное место (fillHeight-резинка), 150 из него
-            // оставляет запас ~85 px на подсказку/ошибку/мелкое окно.
-            // Облачко — справа-сверху от морды. В хот-сите загадывает
-            // человек — персонажа нет.
-            Pastuh {
+            Pastuh 
+            {
                 id: pastuh
                 objectName: "Pastuh"
                 visible: !game.hotseat
@@ -206,20 +227,25 @@ Page {
                 Layout.preferredHeight: 150
             }
 
-            Item { Layout.fillHeight: true }
+            Item 
+            { 
+                Layout.fillHeight: true 
+            }
 
-            // Хот-сит: ручной вердикт судьи (загадавшего) — единственный экран
-            // с плюсами/минусами, приложение вердикты здесь не пересчитывает.
-            RowLayout {
+            RowLayout 
+            {
                 visible: game.hotseat && bridge.phase === GameBridge.Playing
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 8
 
-                Label {
+                Label 
+                {
                     text: qsTr("🐂")
                     font.pixelSize: 20
                 }
-                Button {
+
+                Button 
+                {
                     objectName: "BullsDec"
                     flat: true
                     text: "−"
@@ -227,14 +253,18 @@ Page {
                     enabled: game.verdictBulls > 0
                     onClicked: game.verdictBulls -= 1
                 }
-                Label {
+
+                Label 
+                {
                     text: game.win.num(game.verdictBulls)
                     color: game.win.bull
                     font.pixelSize: 22
                     font.bold: true
                     font.family: game.win.mono
                 }
-                Button {
+
+                Button 
+                {
                     objectName: "BullsInc"
                     flat: true
                     text: "+"
@@ -242,12 +272,16 @@ Page {
                     enabled: game.verdictBulls + game.verdictCows < bridge.length
                     onClicked: game.verdictBulls += 1
                 }
-                Label {
+
+                Label 
+                {
                     text: qsTr("🐄")
                     font.pixelSize: 20
                     Layout.leftMargin: 12
                 }
-                Button {
+
+                Button 
+                {
                     objectName: "CowsDec"
                     flat: true
                     text: "−"
@@ -255,14 +289,18 @@ Page {
                     enabled: game.verdictCows > 0
                     onClicked: game.verdictCows -= 1
                 }
-                Label {
+
+                Label 
+                {
                     text: game.win.num(game.verdictCows)
                     color: game.win.cow
                     font.pixelSize: 22
                     font.bold: true
                     font.family: game.win.mono
                 }
-                Button {
+
+                Button 
+                {
                     objectName: "CowsInc"
                     flat: true
                     text: "+"
@@ -272,22 +310,29 @@ Page {
                 }
             }
 
-            RowLayout {
+            RowLayout 
+            {
                 spacing: 8
-                TextField {
+                TextField 
+                {
                     id: guessField
                     Layout.fillWidth: true
                     Layout.preferredHeight: 52
                     maximumLength: bridge.length
                     inputMethodHints: Qt.ImhDigitsOnly
-                    validator: RegularExpressionValidator { regularExpression: /^[0-9]*$/ }
+                    validator: RegularExpressionValidator 
+                    { 
+                        regularExpression: /^[0-9]*$/ 
+                    }
                     font.pixelSize: 24
                     font.family: game.win.mono
                     horizontalAlignment: TextInput.AlignHCenter
                     placeholderText: "• ".repeat(bridge.length).trim()
                     onAccepted: guessBtn.clicked()
                 }
-                Button {
+
+                Button 
+                {
                     id: guessBtn
                     text: game.hotseat ? qsTr("Вердикт") : qsTr("Проверка")
                     highlighted: true
@@ -295,16 +340,15 @@ Page {
                     onClicked: {
                         AudioKit.playClick()
                         errText.text = ""
-                        if (game.hotseat)
-                            bridge.submitVerdict(guessField.text,
-                                                 game.verdictBulls, game.verdictCows)
-                        else
-                            bridge.submitGuess(guessField.text)
+                        if (game.hotseat) bridge.submitVerdict(guessField.text, game.verdictBulls, game.verdictCows)
+                        else bridge.submitGuess(guessField.text)
                     }
                 }
-                Button {
+
+                Button 
+                {
                     id: hintBtn
-                    visible: !game.hotseat  // секрет загадан человеком — подсказок нет
+                    visible: !game.hotseat
                     text: qsTr("💡 Подсказка")
                     flat: true
                     enabled: !bridge.hintUsed && bridge.phase === GameBridge.Playing
@@ -312,19 +356,26 @@ Page {
                 }
             }
 
-            Label {
+            Label 
+            {
                 id: hintText
                 visible: text !== ""
-                // подсказка остаётся видимой до конца партии — игрок на неё опирается
                 opacity: bridge.hintUsed ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Behavior on opacity 
+                { 
+                    NumberAnimation 
+                    { 
+                        duration: 200 
+                    } 
+                }
                 color: game.win.success
                 font.pixelSize: 12
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
             }
 
-            Label {
+            Label 
+            {
                 id: errText
                 color: game.win.error
                 font.pixelSize: 12
@@ -332,39 +383,70 @@ Page {
                 Layout.fillWidth: true
             }
 
-            Button {
+            Button 
+            {
                 text: qsTr("Новая игра")
                 flat: true
-                visible: !game.hotseat  // матч завершается оверлеем раунда/счёта
+                visible: !game.hotseat
                 Layout.alignment: Qt.AlignHCenter
                 onClicked: bridge.reset()
             }
         }
 
-        // Контейнер колонки: внутри — layout истории и оверлеи итога.
-        // Плашка/чип заякорены на ЭТОГО же родителя: Qt разрешает якориться
-        // только на родителя или sibling (на «внука» GridLayout — нельзя).
-        Item {
+        Item 
+        {
             id: historyCol
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.rowSpan: 2
 
-            ColumnLayout {
+            ColumnLayout 
+            {
                 anchors.fill: parent
                 spacing: 6
 
-                RowLayout {
+                RowLayout 
+                {
                     spacing: 12
-                    Label { text: qsTr("№"); color: game.win.sub; font.pixelSize: 12
-                            Layout.preferredWidth: 28 }
-                    Label { text: qsTr("попытка"); color: game.win.sub; font.pixelSize: 12
-                            Layout.minimumWidth: 0; Layout.preferredWidth: game.attemptW }
-                    Label { text: qsTr("Б"); color: game.win.bull; font.pixelSize: 12
-                            Layout.minimumWidth: 24; Layout.preferredWidth: 24 }
-                    Label { text: qsTr("К"); color: game.win.cow; font.pixelSize: 12
-                            Layout.minimumWidth: 24; Layout.preferredWidth: 24 }
-                    Item { Layout.fillWidth: true }
+
+                    Label 
+                    { 
+                        text: qsTr("№");
+                        color: game.win.sub;
+                        font.pixelSize: 12
+                        Layout.preferredWidth: 28 
+                    }
+
+                    Label 
+                    { 
+                        text: qsTr("попытка"); 
+                        color: game.win.sub; 
+                        font.pixelSize: 12
+                        Layout.minimumWidth: 0; 
+                        Layout.preferredWidth: game.attemptW 
+                    }
+
+                    Label 
+                    { 
+                        text: qsTr("Б"); 
+                        color: game.win.bull; 
+                        font.pixelSize: 12
+                        Layout.minimumWidth: 24; 
+                        Layout.preferredWidth: 24 
+                    }
+
+                    Label 
+                    { 
+                        text: qsTr("К"); 
+                        color: game.win.cow; 
+                        font.pixelSize: 12
+                        Layout.minimumWidth: 24; Layout.preferredWidth: 24 
+                    }
+
+                    Item 
+                    { 
+                        Layout.fillWidth: true 
+                    }
                 }
 
                 ListView {
@@ -375,18 +457,35 @@ Page {
                     spacing: 6
                     model: rows
                     onCountChanged: positionViewAtEnd()
-                    add: Transition {
-                        // M1 + полировка PR «Звук»: Fade+Shift 120 мс.
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 }
+                    add: Transition 
+                    {
+                        NumberAnimation 
+                        { 
+                            property: "opacity"; 
+                            from: 0; to: 1; 
+                            duration: 120 
+                        }
                     }
-                    delegate: Rectangle {
+
+                    delegate: Rectangle 
+                    {
                         id: row
                         required property var model
-                        // Shift — через Translate: y делегата принадлежит ListView,
-                        // анимировать его значит воевать с раскладкой.
                         property real appearShift: 8
-                        Behavior on appearShift { NumberAnimation { duration: 120 } }
-                        transform: Translate { y: row.appearShift }
+
+                        Behavior on appearShift 
+                        {
+                            NumberAnimation 
+                            { 
+                                duration: 120 
+                            } 
+                        }
+
+                        transform: Translate 
+                        { 
+                            y: row.appearShift 
+                        }
+
                         Component.onCompleted: row.appearShift = 0
                         width: historyView.width
                         height: 40
@@ -394,36 +493,61 @@ Page {
                         color: game.win.card
                         border.width: 1
                         border.color: game.win.line
-                        RowLayout {
+
+                        RowLayout 
+                        {
                             anchors.fill: parent
                             anchors.leftMargin: 12
                             anchors.rightMargin: 12
                             spacing: 12
-                            Label { text: game.win.num(model.num); color: game.win.sub
-                                    font.family: game.win.mono; Layout.preferredWidth: 28 }
-                            Label { text: game.win.devilish ? game.win.doom
-                                   : bridge.length <= 6
-                                     ? model.attempt.split("").join(" ")
-                                     : model.attempt
-                                    font.family: game.win.mono; font.pixelSize: game.attemptFont
-                                    Layout.minimumWidth: 0; Layout.preferredWidth: game.attemptW
-                                    elide: Text.ElideMiddle }
-                            Label { text: game.win.num(model.bulls); color: game.win.bull
-                                    font.family: game.win.mono; font.pixelSize: 20
-                                    Layout.minimumWidth: 24; Layout.preferredWidth: 24 }
-                            Label { text: game.win.num(model.cows); color: game.win.cow
-                                    font.family: game.win.mono; font.pixelSize: 20
-                                    Layout.minimumWidth: 24; Layout.preferredWidth: 24 }
-                            Item { Layout.fillWidth: true }
+                            
+                            Label 
+                            { 
+                                text: game.win.num(model.num); 
+                                color: game.win.sub
+                                font.family: game.win.mono; 
+                                Layout.preferredWidth: 28 
+                            }
+
+                            Label 
+                            { 
+                                text: game.win.devilish ? game.win.doom : bridge.length <= 6 ? model.attempt.split("").join(" ") : model.attempt
+                                font.family: game.win.mono; 
+                                font.pixelSize: game.attemptFont
+                                Layout.minimumWidth: 0; 
+                                Layout.preferredWidth: game.attemptW
+                                elide: Text.ElideMiddle 
+                            }
+                            
+                            Label 
+                            { 
+                                text: game.win.num(model.bulls); 
+                                color: game.win.bull
+                                font.family: game.win.mono; 
+                                font.pixelSize: 20
+                                Layout.minimumWidth: 24; 
+                                Layout.preferredWidth: 24 
+                            }
+                            Label 
+                            { 
+                                text: game.win.num(model.cows); 
+                                color: game.win.cow
+                                font.family: game.win.mono; 
+                                font.pixelSize: 20
+                                Layout.minimumWidth: 24; 
+                                Layout.preferredWidth: 24 
+                            }
+                            Item 
+                            { 
+                                Layout.fillWidth: true 
+                            }
                         }
                     }
                 }
             }
 
-            // Итог партии — немодалная плашка поверх ВЕРХНЕЙ части колонки истории:
-            // последние строки (у ListView позиция прибита к концу) остаются открыты.
-            // ✕ сворачивает её в чип-строку, клик по чипу разворачивает обратно.
-            Rectangle {
+            Rectangle 
+            {
                 id: endBanner
                 anchors.top: parent.top
                 anchors.topMargin: 8
@@ -436,40 +560,53 @@ Page {
                 border.color: game.win.line
                 opacity: game.ended && !game.bannerCollapsed && !game.hotseat ? 0.96 : 0
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity 
+                { 
+                    NumberAnimation 
+                    { 
+                        duration: 150 
+                    } 
+                }
 
-                ColumnLayout {
+                ColumnLayout 
+                {
                     id: bannerCol
                     anchors.fill: parent
                     anchors.margins: 12
                     anchors.rightMargin: 40
                     spacing: 8
 
-                    Label {
+                    Label 
+                    {
                         text: bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение")
                         color: bridge.phase === GameBridge.Won ? game.win.success : game.win.error
                         font.pixelSize: 22
                         font.bold: true
                         Layout.alignment: Qt.AlignHCenter
                     }
-                    Label {
-                        text: bridge.phase === GameBridge.Won
-                              ? qsTr("Отгадано за %1 попыток.").arg(game.win.num(bridge.attemptsUsed))
-                              : qsTr("Не отгадано за %1 попыток (лимит).").arg(game.win.num(bridge.attemptsUsed))
+
+                    Label 
+                    {
+                        text: bridge.phase === GameBridge.Won ? qsTr("Отгадано за %1 попыток.").arg(game.win.num(bridge.attemptsUsed)) : qsTr("Не отгадано за %1 попыток (лимит).").arg(game.win.num(bridge.attemptsUsed))
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                     }
-                    RowLayout {
+
+                    RowLayout 
+                    {
                         spacing: 8
                         Layout.topMargin: 4
-                        Button {
+                        Button 
+                        {
                             id: endAgainBtn
                             text: qsTr("Ещё партию")
                             highlighted: true
                             Layout.fillWidth: true
                             onClicked: bridge.startGame(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
                         }
-                        Button {
+
+                        Button 
+                        {
                             id: endMenuBtn
                             text: qsTr("В меню")
                             flat: true
@@ -479,7 +616,8 @@ Page {
                     }
                 }
 
-                Button {
+                Button 
+                {
                     id: endBannerClose
                     anchors.top: parent.top
                     anchors.topMargin: 4
@@ -491,7 +629,8 @@ Page {
                 }
             }
 
-            Rectangle {
+            Rectangle 
+            {
                 id: endChip
                 anchors.top: parent.top
                 anchors.topMargin: 8
@@ -504,28 +643,36 @@ Page {
                 border.color: game.win.line
                 opacity: game.ended && game.bannerCollapsed && !game.hotseat ? 0.96 : 0
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity 
+                { 
+                    NumberAnimation 
+                    { 
+                        duration: 150 
+                    } 
+                }
 
-                RowLayout {
+                RowLayout 
+                {
                     id: chipRow
                     anchors.centerIn: parent
                     spacing: 6
-                    Label {
-                        text: qsTr("Итог: %1 · показать")
-                               .arg(bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение"))
+                    Label 
+                    {
+                        text: qsTr("Итог: %1 · показать").arg(bridge.phase === GameBridge.Won ? qsTr("Победа!") : qsTr("Поражение"))
                         font.pixelSize: 12
                     }
                 }
 
-                MouseArea {
+                MouseArea 
+                {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: game.bannerCollapsed = false
                 }
             }
 
-            // Хот-сит: итог раунда/матча — тот же якорь, что у одиночного баннера.
-            Rectangle {
+            Rectangle 
+            {
                 id: hsBanner
                 anchors.top: parent.top
                 anchors.topMargin: 8
@@ -538,39 +685,51 @@ Page {
                 border.color: game.win.line
                 opacity: game.ended && game.hotseat ? 0.97 : 0
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity 
+                { 
+                    NumberAnimation 
+                    { 
+                        duration: 150 
+                    } 
+                }
 
-                ColumnLayout {
+                ColumnLayout 
+                {
                     id: hsCol
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 8
 
-                    Label {
-                        text: bridge.matchOver ? qsTr("Матч завершён")
-                                               : qsTr("Раунд завершён")
+                    Label 
+                    {
+                        text: bridge.matchOver ? qsTr("Матч завершён") : qsTr("Раунд завершён")
                         color: game.win.ink
                         font.pixelSize: 22
                         font.bold: true
                         Layout.alignment: Qt.AlignHCenter
                     }
-                    Label {
+
+                    Label 
+                    {
                         text: bridge.roundResultText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                     }
-                    Label {
-                        text: qsTr("Счёт: игрок 1 — %1 · игрок 2 — %2")
-                                  .arg(game.win.num(bridge.hotseatScore[0]))
-                                  .arg(game.win.num(bridge.hotseatScore[1]))
+
+                    Label 
+                    {
+                        text: qsTr("Счёт: игрок 1 — %1 · игрок 2 — %2").arg(game.win.num(bridge.hotseatScore[0])).arg(game.win.num(bridge.hotseatScore[1]))
                         color: game.win.sub
                         font.pixelSize: 12
                         Layout.alignment: Qt.AlignHCenter
                     }
-                    RowLayout {
+
+                    RowLayout 
+                    {
                         spacing: 8
                         Layout.topMargin: 4
-                        Button {
+                        Button 
+                        {
                             id: hsNextBtn
                             objectName: "HotseatNextBtn"
                             visible: !bridge.matchOver
@@ -579,17 +738,20 @@ Page {
                             Layout.fillWidth: true
                             onClicked: bridge.nextRound()
                         }
-                        Button {
+
+                        Button 
+                        {
                             id: hsRematchBtn
                             objectName: "HotseatRematchBtn"
                             visible: bridge.matchOver
                             text: qsTr("Новый матч")
                             highlighted: true
                             Layout.fillWidth: true
-                            onClicked: bridge.startMatch(bridge.length, bridge.allowRepeat,
-                                                         bridge.attemptLimit)
+                            onClicked: bridge.startMatch(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
                         }
-                        Button {
+
+                        Button 
+                        {
                             id: hsMenuBtn
                             objectName: "HotseatMenuBtn"
                             text: qsTr("В меню")

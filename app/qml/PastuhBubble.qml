@@ -1,12 +1,9 @@
 import QtQuick
 import QtQuick.Controls
 
-// Облачко мысли пастуха: скруглённая карточка + тень + хвостик-ромб вниз
-// к персонажу. v1 реплик нет — облачко видно пустым (мин 48×24).
 Item {
     id: bubble
 
-    // окна у делегатов/оверлеев может не быть — guarded-алиасы c*, см. GamePage
     property var win: null
     readonly property color cCard: win ? win.card : "transparent"
     readonly property color cLine: win ? win.line : "lightgray"
@@ -21,8 +18,8 @@ Item {
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 150 } }
 
-    // тень — копия карточки со сдвигом (дёшево, без shader-эффектов)
-    Rectangle {
+    Rectangle 
+    {
         anchors.fill: card
         anchors.leftMargin: 2
         anchors.topMargin: 3
@@ -30,7 +27,8 @@ Item {
         color: bubble.cLine
     }
 
-    Rectangle {
+    Rectangle 
+    {
         id: card
         anchors.fill: parent
         radius: 10
@@ -38,7 +36,8 @@ Item {
         border.width: 1
         border.color: bubble.cLine
 
-        Label {
+        Label 
+        {
             id: cardLabel
             anchors.centerIn: parent
             text: bubble.text
@@ -46,9 +45,8 @@ Item {
             font.pixelSize: 12
         }
 
-        // хвостик к пастуху — повёрнутый квадрат у левого края (облачко
-        // стоит справа от морды), перекрывает нижнюю грань
-        Rectangle {
+        Rectangle 
+        {
             width: 10
             height: 10
             rotation: 45

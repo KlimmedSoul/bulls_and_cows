@@ -3,14 +3,9 @@ import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Экран «Прогресс»: табы Статистика / Рекорды / История / Награды (макет proto/ProgressPage).
-// Данные — мост (файл сохранения читается на запуск). При bridge.tampered
-// цифры не показываем, сверху — плашка пасхалки античита со сбросом.
 Page {
     id: page
     objectName: "ProgressPage"
-    // Кэш окна — см. комментарий в GamePage.qml; делегаты и заголовки могут
-    // создаваться до присоединения к окну — цвета через guarded-алиасы c*.
     property var win: null
     onWindowChanged: if (page.window) win = page.window
 
@@ -27,13 +22,15 @@ Page {
     readonly property var history: bridge.historyList
     readonly property var achievements: bridge.achievementsList
 
-    // секретная заглушка тайла до получения (название и условие — одна на оба поля)
     readonly property string hiddenLabel: "???????"
 
-    // все числа на экране под дьявольским режимом — 66666666
-    function n(v) { return page.win && page.win.devilish ? page.win.doom : String(v) }
+    function n(v) 
+    { 
+        return page.win && page.win.devilish ? page.win.doom : String(v) 
+    }
 
-    function plural(num, one, few, many) {
+    function plural(num, one, few, many) 
+    {
         const a = num % 100, b = num % 10
         if (a >= 11 && a <= 14) return many
         if (b === 1) return one
@@ -41,19 +38,20 @@ Page {
         return many
     }
 
-    // "2026-12-02T14:33" → "12.02 14:33"
-    function fmtDate(iso) {
+    function fmtDate(iso) 
+    {
         const md = iso.slice(5, 10).replace("-", ".")
         const hm = iso.slice(11)
         return hm === "" ? md : md + " " + hm
     }
 
-    Component.onCompleted: {
-        if (!win)
-            win = Window.window
+    Component.onCompleted: 
+    {
+        if (!win) win = Window.window
     }
 
-    ColumnLayout {
+    ColumnLayout 
+    {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -62,8 +60,8 @@ Page {
         width: Math.min(560, parent.width - 32)
         spacing: 12
 
-        // Плашка античита: единственный рабочий элемент дьявольского режима.
-        Rectangle {
+        Rectangle 
+        {
             visible: bridge.tampered
             Layout.fillWidth: true
             Layout.preferredHeight: tampCol.implicitHeight + 24
@@ -71,20 +69,24 @@ Page {
             color: page.cCard
             border.width: 1
             border.color: page.cError
-            ColumnLayout {
+            ColumnLayout 
+            {
                 id: tampCol
                 anchors.fill: parent
                 anchors.margins: 12
                 spacing: 10
-                Label {
-                    text: qsTr("Читерить в такой простой игре? Ты серьезно? За такое в ад отправляют!!!!")
+                Label 
+                {
+                    text: qsTr("Читерить в такой простой игре? Ты серьезно?")
                     color: page.cError
                     font.pixelSize: 15
                     font.bold: true
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
-                Button {
+
+                Button 
+                {
                     objectName: "DevilResetBtn"
                     text: qsTr("🔥 Сбросить прогресс")
                     highlighted: true
@@ -94,7 +96,8 @@ Page {
             }
         }
 
-        TabBar {
+        TabBar 
+        {
             id: bar
             Layout.fillWidth: true
             TabButton { text: qsTr("📊  Статистика") }
@@ -103,60 +106,122 @@ Page {
             TabButton { objectName: "AchievementsTab"; text: qsTr("🏆  Награды") }
         }
 
-        StackLayout {
+        StackLayout 
+        {
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: bar.currentIndex
 
-            // --- Статистика ---
-            ColumnLayout {
+            ColumnLayout 
+            {
                 spacing: 16
 
-                RowLayout {
+                RowLayout 
+                {
                     spacing: page.width >= 560 ? 32 : 20
-                    ColumnLayout {
+                    ColumnLayout 
+                    {
                         spacing: 0
-                        Label { text: page.n(page.summary.played); font.pixelSize: 34
-                                font.family: page.cMono; color: page.cInk; font.bold: true }
-                        Label { text: qsTr("сыграно"); color: page.cSub; font.pixelSize: 12 }
+                        Label 
+                        { 
+                            text: page.n(page.summary.played); 
+                            font.pixelSize: 34
+                            font.family: page.cMono; 
+                            color: page.cInk; 
+                            font.bold: true 
+                        }
+                        Label { 
+                            text: qsTr("сыграно"); 
+                            color: page.cSub; 
+                            font.pixelSize: 12 
+                        }
                     }
-                    ColumnLayout {
+
+                    ColumnLayout 
+                    {
                         spacing: 0
-                        Label { text: page.n(page.summary.won); font.pixelSize: 34
-                                font.family: page.cMono; color: page.cSuccess; font.bold: true }
-                        Label { text: qsTr("побед"); color: page.cSub; font.pixelSize: 12 }
+                        Label 
+                        { 
+                            text: page.n(page.summary.won); 
+                            font.pixelSize: 34
+                            font.family: page.cMono; 
+                            color: page.cSuccess; 
+                            font.bold: true 
+                        }
+                        Label 
+                        { 
+                            text: qsTr("побед"); 
+                            color: page.cSub; 
+                            font.pixelSize: 12 
+                        }
                     }
-                    ColumnLayout {
+
+                    ColumnLayout 
+                    {
                         spacing: 0
-                        Label { text: page.n(page.summary.winrate) + "%"; font.pixelSize: 34
-                                font.family: page.cMono; color: page.cInk; font.bold: true }
-                        Label { text: qsTr("винрейт"); color: page.cSub; font.pixelSize: 12 }
+                        Label 
+                        { 
+                            text: page.n(page.summary.winrate) + "%"; 
+                            font.pixelSize: 34
+                            font.family: page.cMono; 
+                            color: page.cInk; 
+                            font.bold: true 
+                        }
+
+                        Label 
+                        { 
+                            text: qsTr("винрейт"); 
+                            color: page.cSub; 
+                            font.pixelSize: 12 
+                        }
                     }
-                    ColumnLayout {
+
+                    ColumnLayout 
+                    {
                         spacing: 0
-                        Label { text: page.n(page.summary.avgAttempts.toFixed(1)); font.pixelSize: 34
-                                font.family: page.cMono; color: page.cInk; font.bold: true }
-                        Label { text: qsTr("среднее попыток"); color: page.cSub; font.pixelSize: 12 }
+                        Label 
+                        { 
+                            text: page.n(page.summary.avgAttempts.toFixed(1)); 
+                            font.pixelSize: 34
+                            font.family: page.cMono; 
+                            color: page.cInk; 
+                            font.bold: true 
+                        }
+
+                        Label 
+                        { 
+                            text: qsTr("среднее попыток"); 
+                            color: page.cSub; 
+                            font.pixelSize: 12 
+                        }
                     }
-                    Item { Layout.fillWidth: true }
+                    Item 
+                    { 
+                        Layout.fillWidth: true 
+                    }
                 }
 
-                Item { Layout.fillHeight: true }
+                Item 
+                { 
+                    Layout.fillHeight: true 
+                    }
 
-                Button {
+                Button 
+                {
                     objectName: "ClearStatsBtn"
                     text: qsTr("Сброс статистики")
                     flat: true
-                    visible: !bridge.tampered  // в дьявольском режиме чинит только плашка
+                    visible: !bridge.tampered
                     Layout.alignment: Qt.AlignHCenter
                     Layout.bottomMargin: 8
                     onClicked: resetPop.open()
                 }
             }
 
-            // --- Рекорды ---
-            Item {
-                ListView {
+            Item 
+            {
+                ListView 
+                {
                     anchors.fill: parent
                     anchors.topMargin: 4
                     anchors.bottomMargin: 8
@@ -164,7 +229,8 @@ Page {
                     spacing: 6
                     model: page.records
                     visible: page.records.length > 0
-                    delegate: Rectangle {
+                    delegate: Rectangle 
+                    {
                         required property var modelData
                         width: ListView.view.width
                         height: 42
@@ -172,22 +238,31 @@ Page {
                         color: page.cCard
                         border.width: 1
                         border.color: page.cLine
-                        RowLayout {
+                        RowLayout 
+                        {
                             anchors.fill: parent
                             anchors.leftMargin: 12
                             anchors.rightMargin: 12
                             spacing: 10
-                            Label {
+                            Label 
+                            {
                                 text: page.n(modelData.attempts) + " "
                                       + page.plural(modelData.attempts, "попытка", "попытки", "попыток")
                                       + " · " + modelData.settings + " · " + page.fmtDate(modelData.isoDate)
-                                font.family: page.cMono; font.pixelSize: 14; color: page.cInk
+                                font.family: page.cMono; 
+                                font.pixelSize: 14; 
+                                color: page.cInk
                             }
-                            Item { Layout.fillWidth: true }
+                            Item 
+                            {
+                                Layout.fillWidth: true 
+                            }
                         }
                     }
                 }
-                Label {
+
+                Label 
+                {
                     anchors.centerIn: parent
                     visible: page.records.length === 0
                     text: qsTr("Пока нет побед — сыграйте партию")
@@ -195,9 +270,10 @@ Page {
                 }
             }
 
-            // --- История ---
-            Item {
-                ListView {
+            Item 
+            {
+                ListView 
+                {
                     anchors.fill: parent
                     anchors.topMargin: 4
                     anchors.bottomMargin: 8
@@ -205,7 +281,9 @@ Page {
                     spacing: 6
                     model: page.history
                     visible: page.history.length > 0
-                    delegate: Rectangle {
+
+                    delegate: Rectangle 
+                    {
                         required property var modelData
                         width: ListView.view.width
                         height: 42
@@ -213,27 +291,40 @@ Page {
                         color: page.cCard
                         border.width: 1
                         border.color: page.cLine
-                        RowLayout {
+
+                        RowLayout 
+                        {
                             anchors.fill: parent
                             anchors.leftMargin: 12
                             anchors.rightMargin: 12
                             spacing: 10
-                            Label {
+                            Label 
+                            {
                                 text: modelData.won ? "✔" : "✘"
                                 color: modelData.won ? page.cSuccess : page.cError
                             }
-                            Label {
+                            
+                            Label 
+                            {
                                 text: modelData.settings + " · "
                                       + page.n(modelData.attempts) + " "
                                       + page.plural(modelData.attempts, "попытка", "попытки", "попыток")
                                       + " · " + page.fmtDate(modelData.isoDate)
-                                font.family: page.cMono; font.pixelSize: 13; color: page.cInk
+                                font.family: page.cMono; 
+                                font.pixelSize: 13; 
+                                color: page.cInk
                             }
-                            Item { Layout.fillWidth: true }
+
+                            Item 
+                            { 
+                                Layout.fillWidth: true 
+                            }
                         }
                     }
                 }
-                Label {
+
+                Label 
+                {
                     anchors.centerIn: parent
                     visible: page.history.length === 0
                     text: qsTr("История пуста — сыграйте партию")
@@ -241,11 +332,10 @@ Page {
                 }
             }
 
-            // --- Награды ---
-            // Тайлы по порядку таблицы достижений (08); получено — цветной,
-            // нет — серый секрет «???????». Цвета — токены темы, обе темы.
-            Item {
-                GridView {
+            Item 
+            {
+                GridView 
+                {
                     objectName: "AchievementsGrid"
                     anchors.fill: parent
                     anchors.topMargin: 4
@@ -255,7 +345,9 @@ Page {
                     cellHeight: 92
                     boundsBehavior: Flickable.StopAtBounds
                     model: page.achievements
-                    delegate: Rectangle {
+
+                    delegate: Rectangle 
+                    {
                         required property var modelData
                         width: GridView.view.cellWidth - 8
                         height: GridView.view.cellHeight - 8
@@ -264,12 +356,14 @@ Page {
                         color: page.cCard
                         border.width: 1
                         border.color: modelData.date !== "" ? page.cSuccess : page.cLine
-                        ColumnLayout {
+                        
+                        ColumnLayout 
+                        {
                             anchors.fill: parent
                             anchors.margins: 10
                             spacing: 2
-                            Label {
-                                // не выданная ачивка — секрет: вместо названия hiddenLabel
+                            Label 
+                            {
                                 text: modelData.date !== "" ? "🏆 " + modelData.title
                                                             : "🔒 " + page.hiddenLabel
                                 color: modelData.date !== "" ? page.cSuccess : page.cSub
@@ -278,8 +372,9 @@ Page {
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
-                            Label {
-                                // выданное показываем датой, не выданное — секрет-заглушка
+
+                            Label 
+                            {
                                 text: modelData.date !== "" ? page.fmtDate(modelData.date)
                                                             : page.hiddenLabel
                                 color: page.cSub
@@ -296,7 +391,8 @@ Page {
         }
     }
 
-    ConfirmPopup {
+    ConfirmPopup 
+    {
         id: resetPop
         win: page.win
         heading: qsTr("Точно стереть статистику?")
