@@ -20,7 +20,7 @@ namespace bc {
       out.winner = guessed ? guesser : -1;
       return out;
     }
-    // Две победы сравниваем по числу попыток. Одна победа сильнее промаха, равный результат даёт ничью.
+    // Две победы сравниваем по числу попыток. Равный результат даёт ничью.
     if (match.guessed[0] && match.guessed[1] && match.attempts[0] != match.attempts[1]) 
     {
       out.result = RoundResult::FewerAttempts;
