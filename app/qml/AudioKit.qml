@@ -18,18 +18,12 @@ QtObject {
     // Запрашивает WAV открытия достижения.
     function playAchievement() { play("achievement.wav") }
 
-    // При включённом звуке создаёт временный AplayProcess с путём к подготовленному файлу.
+    // При включённом звуке передаёт путь к подготовленному файлу общему проигрывателю.
     function play(file) {
         if (!kit.soundOn || kit.soundsDir === "")
             return
-        player.createObject(kit, { file: kit.soundsDir + "/" + file })
+        player.playDetached(kit.soundsDir + "/" + file)
     }
 
-    property Component player: Component {
-        AplayProcess {
-            required property string file
-            // Запускает воспроизведение сразу после создания адаптера.
-            Component.onCompleted: playDetached(file)
-        }
-    }
+    readonly property AplayProcess player: AplayProcess {}
 }

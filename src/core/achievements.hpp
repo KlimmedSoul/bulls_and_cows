@@ -28,23 +28,22 @@ namespace bc
   struct PlayerCounters 
   {
     int totalAttempts = 0;
-    int maxRoundAttempts = 0;
+    int maxRoundAttempts = 0;  // Сохраняется для совместимости профилей.
     // Бит с номером цифры хранит, была ли она быком хотя бы в одной попытке.
     unsigned digitBullMask = 0;
   };
 
-  enum class EventMode { Single, Hotseat };
-
-  // Текущий режим, число быков и сведения о цифрах для обработчика попытки.
+  // Число быков в принятой попытке.
   struct AttemptScored 
   {
     int bulls = 0;
-    EventMode mode = EventMode::Single;
   };
 
-  // Снимок завершённой успешной партии для проверки наград за победу.
-  struct GameWon 
+  // Данные завершённой одиночной партии или раунда матча.
+  struct RoundFinished
   {
+    bool solo = false;
+    bool won = false;
     int attempts = 0;
     int limit = 0;
     bool repeat = false;
@@ -58,10 +57,10 @@ namespace bc
     int winnerRounds = 0;
   };
 
-  // Проверяет первый бык, общее число попыток, одиночный марафон и набор цифр.
+  // Проверяет первый бык, общее число попыток и набор цифр.
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const AttemptScored& event);
-  // Проверяет победу без коров, половину лимита с округлением вверх, пресет и повторы.
-  std::vector<AchievementId> onEvent(const PlayerCounters& counters, const GameWon& event);
+  // Проверяет марафон и условия наград за победу.
+  std::vector<AchievementId> onEvent(const RoundFinished& event);
   // Возвращает награду, если победитель взял два раунда.
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const MatchWon& event);
 

@@ -38,7 +38,6 @@ namespace bc
     return sizeof(kAchievements) / sizeof(kAchievements[0]);
   }
 
-  // Проверяет первый бык, общее число попыток, одиночный марафон и набор цифр.
   std::vector<AchievementId> onEvent(const PlayerCounters& c, const AttemptScored& e) 
   {
     std::vector<AchievementId> ids;
@@ -46,20 +45,21 @@ namespace bc
 
     if (c.totalAttempts >= 100) ids.push_back("try_harder");
 
-    if (e.mode == EventMode::Single && c.maxRoundAttempts >= 15) ids.push_back("marathon");
-
-    if (c.digitBullMask == kAllDigitBulls) ids.push_back("digit_collector");
+    if ((c.digitBullMask & kAllDigitBulls) == kAllDigitBulls) ids.push_back("digit_collector");
 
     return ids;
   }
 
-  // Проверяет победу без коров, половину лимита с округлением вверх, пресет и повторы.
-  std::vector<AchievementId> onEvent(const PlayerCounters&, const GameWon& e) 
+  std::vector<AchievementId> onEvent(const RoundFinished& e)
   {
     std::vector<AchievementId> ids;
+    if (e.solo && e.attempts >= 15) ids.push_back("marathon");
+
+    if (!e.won) return ids;
+
     if (!e.anyCows) ids.push_back("bull_paradise");
 
-    if (e.limit > 0 && e.attempts <= (e.limit + 1) / 2) ids.push_back("from_scratch");
+    if (e.limit > 0 && e.attempts <= e.limit / 2) ids.push_back("from_scratch");
 
     if (e.presetId && std::string_view(e.presetId) == "master") ids.push_back("into_history");
 

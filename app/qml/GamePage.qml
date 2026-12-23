@@ -739,7 +739,7 @@ Page
 
                     Label 
                     {
-                        text: qsTr("Счёт: игрок 1 — %1 · игрок 2 — %2").arg(String(bridge.hotseatScore[0])).arg(String(bridge.hotseatScore[1]))
+                        text: qsTr("Счёт по раундам: игрок 1 — %1 · игрок 2 — %2").arg(String(bridge.hotseatScore[0])).arg(String(bridge.hotseatScore[1]))
                         color: game.win.sub
                         font.pixelSize: 12
                         Layout.alignment: Qt.AlignHCenter

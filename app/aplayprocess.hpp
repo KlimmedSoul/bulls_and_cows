@@ -5,20 +5,20 @@
 
 #pragma once
 
+#include <QObject>
 #include <QProcess>
 #include <QtQmlIntegration>
 
-class AplayProcess : public QProcess 
+class AplayProcess : public QObject
 {
   Q_OBJECT
 public:
-  using QProcess::QProcess;
+  using QObject::QObject;
   QML_ELEMENT
 
-  // Принимает путь к подготовленному WAV. После запуска проигрывателя Qt удалит временный объект QProcess.
+  // Принимает путь к подготовленному WAV и запускает проигрыватель отдельно от игры.
   Q_INVOKABLE void playDetached(const QString &file) 
   {
-    startDetached(QStringLiteral("aplay"), {QStringLiteral("-q"), file});
-    deleteLater();
+    QProcess::startDetached(QStringLiteral("aplay"), {QStringLiteral("-q"), file});
   }
 };

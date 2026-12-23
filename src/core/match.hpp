@@ -21,12 +21,12 @@ namespace bc
 
   inline constexpr int kMatchRounds = 2;
 
-  // Индекс полей attempts и guessed соответствует игроку, который отгадывал.
+  // Массивы индексируются номером игрока. Счёт раундов отражает результат каждой смены ролей.
   struct MatchState 
   {
     int round = 0;
     Turn maker = Turn::Player1;
-    int wins[2] = {0, 0};
+    int roundWins[2] = {0, 0};
     int attempts[2] = {0, 0};
     bool guessed[2] = {false, false};
   };
@@ -40,11 +40,7 @@ namespace bc
     Draw,
   };
 
-  /*
-    winner равен 
-    1) индексу игрока 
-    2) минус одному, если победитель пока не определён или ничья
-  */ 
+  // winner — индекс победителя раунда при OpponentPending, иначе победителя матча или -1 при ничьей.
   struct RoundOutcome 
   {
     int winner;

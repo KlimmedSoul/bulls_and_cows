@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -139,11 +140,11 @@ QString GameBridge::secret() const
   return (phase_ == Won || phase_ == Lost) ? QString::fromStdString(game_.secret) : QString();
 }
 
-// Возвращает пару очков в фиксированном порядке: игрок 1, игрок 2.
+// Возвращает число выигранных раундов каждого игрока.
 QVariantList GameBridge::hotseatScore() const 
 {
   QVariantList out;
-  out << match_.wins[0] << match_.wins[1];
+  out << match_.roundWins[0] << match_.roundWins[1];
   return out;
 }
 
@@ -289,9 +290,7 @@ void GameBridge::beginGuessing()
   emit phaseChanged();
 }
 
-// В матче вердикт вводит загадывающий игрок. После записи ядро проверяет победу и лимит.
-// Проверяет последовательность и допустимый диапазон быков и коров.
-// Добавляет переданный игроком вердикт в историю и проверяет итог раунда.
+// В матче загадывающий вводит вердикт. Игра проверяет его до записи попытки.
 void GameBridge::submitVerdict(const QString& guess, int bulls, int cows) 
 {
   if (mode_ != Hotseat || phase_ != Playing) 
@@ -316,19 +315,30 @@ void GameBridge::submitVerdict(const QString& guess, int bulls, int cows)
     return;
   }
 
-  game_.history.push_back(bc::Feedback{sequence, bc::Score{bulls, cows}});
+  const bc::Score expected = bc::evaluate(game_.secret, sequence, game_.config);
+  if (bulls != expected.bulls || cows != expected.cows)
+  {
+    emit errorOccurred(tr("Вердикт не совпадает. Перепроверьте число быков и коров."));
+    return;
+  }
+
+  game_.history.push_back(bc::Feedback{sequence, expected});
   emit historyChanged();
-  reportAttempt(bc::EventMode::Hotseat);
+  reportAttempt();
 
   const bc::GameResult result = bc::gameResult(game_);
   if (result != bc::GameResult::InProgress) 
   {
     finishHotseatRound(result == bc::GameResult::Won);
   }
+  else
+  {
+    saveProgress();
+  }
 }
 
 // Запоминает отгадывающего до смены ролей ядром. Готовит текст о завершённом раунде или матче.
-// После второго раунда сохраняет накопленные счётчики и достижения.
+// Сохраняет счётчики и выданные достижения после завершения раунда.
 void GameBridge::finishHotseatRound(bool solved) 
 {
   const int guesser = bc::turnIndex(bc::otherTurn(match_.maker));
@@ -336,20 +346,12 @@ void GameBridge::finishHotseatRound(bool solved)
   const bc::RoundOutcome outcome = bc::finishRound(match_, solved, attempts);
   const bool matchOver = bc::matchFinished(match_);
 
-  if (solved) 
-  {
-    reportGameWon();
-  }
+  reportRoundFinished(solved);
 
-  // Для достижения считаются взятые раунды. Угаданный секрет даёт раунд тому, кто отгадывал.
+  // Награда и экран результата используют один счёт раундов.
   if (matchOver && outcome.winner >= 0) 
   {
-    const int loser = outcome.winner == 0 ? 1 : 0;
-    const bc::MatchWon event
-    {
-      match_.guessed[outcome.winner] + (match_.guessed[loser] ? 0 : 1)
-    };
-
+    const bc::MatchWon event{match_.roundWins[outcome.winner]};
     grantAchievements(bc::onEvent(stats_.counters, event));
   }
 
@@ -399,10 +401,7 @@ void GameBridge::finishHotseatRound(bool solved)
 
   phase_ = solved ? Won : Lost;
 
-  if (matchOver) 
-  {
-    saveProgress();
-  }
+  saveProgress();
 
   emit hotseatChanged();
   emit phaseChanged();
@@ -555,7 +554,7 @@ void GameBridge::submitGuess(const QString& guess)
 
   emit historyChanged();
 
-  reportAttempt(bc::EventMode::Single);
+  reportAttempt();
   const bc::Score& s = game_.history.back().score;
   emit pastuhEmotion(static_cast<int>(bc::reactTo(s.bulls, s.cows)));
 
@@ -567,14 +566,14 @@ void GameBridge::submitGuess(const QString& guess)
     phase_ = won ? Won : Lost;
     emit pastuhEmotion(static_cast<int>(bc::reactTo(won)));
 
-    if (won) 
-    {
-      reportGameWon();
-    }
-
+    reportRoundFinished(won);
     // Сохраняем итог до уведомления экрана о завершении партии.
     recordFinishedGame(won);
     emit phaseChanged();
+  }
+  else
+  {
+    saveProgress();
   }
 }
 
@@ -608,9 +607,11 @@ void GameBridge::requestHint()
 }
 
 // Возвращает интерфейс в Setup, очищает историю, лимит и флаг подсказки.
-// При выходе из матча сбрасывает роли и удаляет секрет раунда.
+// Очищает секрет игры и при выходе из матча сбрасывает роли.
 void GameBridge::reset() 
 {
+  game_.secret.clear();
+
   if (hintUsed_) 
   {
     hintUsed_ = false;
@@ -621,7 +622,6 @@ void GameBridge::reset()
   {
     match_ = bc::MatchState{};
     roundText_.clear();
-    game_.secret.clear();
     mode_ = Guessing;
 
     emit modeChanged();
@@ -771,7 +771,7 @@ QString GameBridge::rescaleSounds() const
 }
 
 /*
-  Сохраняем после одиночной партии, второго раунда матча и изменения настроек.
+  Сохраняем после каждой принятой попытки и изменения настроек.
   При ошибке загрузки обычная запись приостанавливается до явного сброса.
 */
 // Передаёт данные текущего сеанса хранилищу. При ошибке записи отправляет saveFailed.
@@ -786,31 +786,27 @@ void GameBridge::saveProgress()
 // ---------------- достижения ----------------
 
 // Обновляем накопительные счётчики до проверки условий достижений.
-// Считает попытки в обоих режимах, максимальную длину серии в одиночном и маску совпавших цифр.
-// Затем проверяет награды с учётом уже обновлённых счётчиков.
-void GameBridge::reportAttempt(bc::EventMode mode) 
+void GameBridge::reportAttempt()
 {
   const bc::Feedback& last = game_.history.back();
-  bc::AttemptScored event;
+  const bc::AttemptScored event{last.score.bulls};
 
-  event.bulls = last.score.bulls;
-  event.mode = mode;
-  ++stats_.counters.totalAttempts;
-
-  if (mode == bc::EventMode::Single) 
+  if (stats_.counters.totalAttempts < std::numeric_limits<int>::max())
   {
-    stats_.counters.maxRoundAttempts = std::max(stats_.counters.maxRoundAttempts, attemptsUsed());
+    ++stats_.counters.totalAttempts;
   }
   stats_.counters.digitBullMask |= lastAttemptBullDigits();
 
   grantAchievements(bc::onEvent(stats_.counters, event));
 }
 
-// Собирает число попыток, лимит, режим повторов, пресет и признак коров для события GameWon.
-void GameBridge::reportGameWon() 
+// Собирает данные для наград за завершённую партию и за победу.
+void GameBridge::reportRoundFinished(bool won)
 {
-  bc::GameWon event;
+  bc::RoundFinished event;
 
+  event.solo = mode_ == Guessing;
+  event.won = won;
   event.attempts = attemptsUsed();
   event.limit = game_.config.attemptLimit;
   event.repeat = game_.config.allowRepeat;
@@ -819,7 +815,11 @@ void GameBridge::reportGameWon()
   event.presetId = preset >= 0 ? bc::presetByIdx(preset).nameId : "";
   event.anyCows = hasCows(game_.history);
 
-  grantAchievements(bc::onEvent(stats_.counters, event));
+  if (event.solo)
+  {
+    stats_.counters.maxRoundAttempts = std::max(stats_.counters.maxRoundAttempts, event.attempts);
+  }
+  grantAchievements(bc::onEvent(event));
 }
 
 // Добавляем дату новой награды и сообщаем о ней QML один раз.

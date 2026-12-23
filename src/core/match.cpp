@@ -8,9 +8,12 @@ namespace bc {
   RoundOutcome finishRound(MatchState& match, bool guessed, int attemptsTaken) 
   {
     // Результат записываем для отгадывающего до передачи роли загадывающего.
+    const int maker = turnIndex(match.maker);
     const int guesser = turnIndex(otherTurn(match.maker));
+    const int roundWinner = guessed ? guesser : maker;
     match.guessed[guesser] = guessed;
     match.attempts[guesser] = attemptsTaken;
+    ++match.roundWins[roundWinner];
     ++match.round;
     match.maker = otherTurn(match.maker);
 
@@ -18,7 +21,7 @@ namespace bc {
     if (!matchFinished(match)) 
     {
       out.result = RoundResult::OpponentPending;
-      out.winner = guessed ? guesser : -1;
+      out.winner = roundWinner;
       return out;
     }
     // Две победы сравниваем по числу попыток. Равный результат даёт ничью.
@@ -36,10 +39,6 @@ namespace bc {
       out.winner = -1;
     }
 
-    if (out.winner >= 0) 
-    {
-      ++match.wins[out.winner];
-    }
     return out;
   }
 

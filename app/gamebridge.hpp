@@ -196,9 +196,9 @@ class GameBridge : public QObject
   // Добавляет новые награды с датой и посылает сигналы.
   void grantAchievements(const std::vector<bc::AchievementId>& ids);
   // Заполняет счётчики и проверяет награды после попытки.
-  void reportAttempt(bc::EventMode mode);
-  // Проверяет награды, связанные с победой.
-  void reportGameWon();
+  void reportAttempt();
+  // Проверяет награды, которые выдаются после завершения партии или раунда.
+  void reportRoundFinished(bool won);
   // Возвращает битовую маску цифр последней попытки, которые совпали на своей позиции.
   unsigned lastAttemptBullDigits() const;
   // Запрашивает запись текущего профиля и сообщает о сбое.
