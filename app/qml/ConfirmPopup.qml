@@ -58,6 +58,7 @@ Popup {
                 text: pop.noText
                 flat: true
                 Layout.fillWidth: true
+                // Отмена просто закрывает окно подтверждения.
                 onClicked: pop.close()
             }
             Button {
@@ -66,6 +67,7 @@ Popup {
                 Material.background: pop.win ? pop.win.accent : "green"
                 Material.foreground: "white"
                 Layout.fillWidth: true
+                // Закрывает окно и сигналом accepted подтверждает действие на вызывающей странице.
                 onClicked: { pop.close(); pop.accepted() }
             }
         }

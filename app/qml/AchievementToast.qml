@@ -10,6 +10,8 @@ Rectangle {
     property bool showing: false
     property var queue: []
 
+    // Добавляет заголовок и оставляет не более двух уведомлений в очереди ожидания.
+    // Когда показ свободен, запускает первое уведомление сразу.
     function add(title) {
         queue.push(title)
         if (queue.length > 2)
@@ -18,6 +20,7 @@ Rectangle {
             next()
     }
 
+    // Показывает следующую награду или скрывает уведомление при пустой очереди.
     function next() {
         if (queue.length === 0) {
             showing = false
@@ -53,6 +56,7 @@ Rectangle {
         NumberAnimation { target: toast; property: "opacity"; to: 1; duration: 200 }
         PauseAnimation { duration: 3000 }
         NumberAnimation { target: toast; property: "opacity"; to: 0; duration: 150 }
+        // Переключает очередь после завершения анимации.
         onFinished: toast.next()
     }
 }

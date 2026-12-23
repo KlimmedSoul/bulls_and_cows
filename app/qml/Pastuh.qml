@@ -13,11 +13,13 @@ Item {
     property string line: ""
     property bool bubbleShown: false
     property bool pinned: false
+    // Останавливает таймер, чтобы итоговая эмоция оставалась на плашке результата.
     onPinnedChanged: if (pinned) holdTimer.stop()
 
     // Индекс совпадает с порядком Emotion в src/core/pastuh.hpp.
     readonly property var faces: ["gloating", "doubtful", "angry", "crying", "mocking"]
 
+    // Выбирает лицо и реплику по индексу и перезапускает показ облачка.
     function react(emotionId) 
     {
         pastuh.emotion = emotionId
@@ -28,6 +30,7 @@ Item {
         if (!pinned) holdTimer.start()
     }
 
+    // Возвращает нейтральное лицо, скрывает облачко и останавливает таймер.
     function resetFace() 
     {
         pastuh.emotion = -1
@@ -38,6 +41,7 @@ Item {
     Timer {
         id: holdTimer
         interval: 2500
+        // По таймеру скрывает облачко, сохраняя последнее лицо.
         onTriggered: pastuh.bubbleShown = false
     }
 

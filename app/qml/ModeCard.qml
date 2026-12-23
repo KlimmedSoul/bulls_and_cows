@@ -14,6 +14,7 @@ Button {
     property bool tall: false
     hoverEnabled: true
 
+    // Подпись, эмодзи и пояснение составляют содержимое общей кнопки выбора режима.
     contentItem: ColumnLayout 
     {
         spacing: 4
@@ -63,6 +64,7 @@ Button {
         color: card.win ? card.win.card : "white"
         border.width: 1
         border.color: card.win ? card.win.line : "lightgray"
+        // Наведение меняет цвет рамки, нажатие усиливает её, отключение уменьшает непрозрачность.
         states: [
             State 
             {

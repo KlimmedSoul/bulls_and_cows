@@ -16,9 +16,12 @@ namespace bc {
 
   enum class SequenceError { None, WrongLength, NonDigit, RepeatedDigit };
 
+  // Возвращает true для длины 2–10 и неотрицательного лимита.
   bool isValidGameConfig(const GameConfig& config) noexcept;
+  // Прерывает внутреннюю операцию исключением invalid_argument при неверных настройках.
   void validateGameConfig(const GameConfig& config);
 
+  // Возвращает первую причину отказа в порядке длина, допустимые цифры, повторы.
   SequenceError checkSequence(const std::string& sequence, const GameConfig& config) noexcept;
 
 }

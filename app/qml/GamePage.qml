@@ -13,6 +13,7 @@ Page
     id: game
     objectName: "GamePage"
     property var win: null
+    // Сохраняет ссылку на окно, из которого страница читает палитру и стек переходов.
     onWindowChanged: if (game.window) win = game.window
     readonly property int attemptW: bridge.length <= 6 ? bridge.length * 24 + 8 : bridge.length * 12 + 8
     readonly property int attemptFont: bridge.length <= 6 ? 20 : 15
@@ -28,6 +29,7 @@ Page
         id: rows 
     }
 
+    // Выбирает одну из трёх форм слова по числу и отдельно обрабатывает 11–14.
     function plural(n, one, few, many) 
     {
         const a = n % 100, b = n % 10
@@ -40,6 +42,7 @@ Page
     }
 
     // Обычный ход добавляет одну строку. При сбросе партии собираем модель заново.
+    // Берёт готовые строки у моста. Быстрый путь добавляет один ход, общий путь пересобирает модель.
     function syncRows() 
     {
         const h = bridge.history
@@ -59,6 +62,7 @@ Page
     }
 
 
+    // Загружает текущую историю в модель и получает окно при первом открытии страницы.
     Component.onCompleted: 
     {
         syncRows()
@@ -69,6 +73,7 @@ Page
     {
         target: bridge
         // После принятой попытки очищаем поля для следующего хода.
+        // Обновляет таблицу и очищает текст попытки и значения ручного вердикта.
         function onHistoryChanged() 
         {
             game.syncRows()
@@ -77,16 +82,19 @@ Page
             game.verdictCows = 0
         }
 
+        // Выводит рядом с полем сообщение, возвращённое C++.
         function onErrorOccurred(message) 
         { 
             errText.text = message 
         }
 
+        // Показывает номер позиции и цифру в текстовой подсказке.
         function onHintReady(position, digit) 
         {
             hintText.text = qsTr("Цифра %1 на позиции %2").arg(game.win.num(digit)).arg(game.win.num(position))
         }
 
+        // Сбрасывает состояние персонажа при старте и воспроизводит итоговый звук в фазах Won и Lost.
         function onPhaseChanged() 
         {
             if (bridge.phase === GameBridge.Playing) 
@@ -109,12 +117,13 @@ Page
             game.bannerCollapsed = false
         }
 
-        // C++ выбирает эмоцию, экран передаёт её персонажу.
+        // C++ выбирает индекс эмоции. Pastuh использует его для выбора лица и реплики.
         function onPastuhEmotion(emotion) 
         { 
             pastuh.react(emotion) 
         }
 
+        // Ставит награду в очередь уведомлений и воспроизводит отдельный звук.
         function onAchievementUnlocked(achId, title) 
         {
             AudioKit.playAchievement()
@@ -259,6 +268,7 @@ Page
                     text: "−"
                     font.pixelSize: 18
                     enabled: game.verdictBulls > 0
+                    // Уменьшает число быков в черновике ручного вердикта.
                     onClicked: game.verdictBulls -= 1
                 }
 
@@ -278,6 +288,7 @@ Page
                     text: "+"
                     font.pixelSize: 18
                     enabled: game.verdictBulls + game.verdictCows < bridge.length
+                    // Увеличивает число быков, пока сумма вердикта помещается в длину секрета.
                     onClicked: game.verdictBulls += 1
                 }
 
@@ -295,6 +306,7 @@ Page
                     text: "−"
                     font.pixelSize: 18
                     enabled: game.verdictCows > 0
+                    // Уменьшает число коров в черновике ручного вердикта.
                     onClicked: game.verdictCows -= 1
                 }
 
@@ -314,6 +326,7 @@ Page
                     text: "+"
                     font.pixelSize: 18
                     enabled: game.verdictBulls + game.verdictCows < bridge.length
+                    // Увеличивает число коров с учётом уже введённых быков.
                     onClicked: game.verdictCows += 1
                 }
             }
@@ -336,6 +349,7 @@ Page
                     font.family: game.win.mono
                     horizontalAlignment: TextInput.AlignHCenter
                     placeholderText: "• ".repeat(bridge.length).trim()
+                    // Клавиша Enter отправляет попытку через тот же обработчик, что и кнопка.
                     onAccepted: guessBtn.clicked()
                 }
 
@@ -346,6 +360,7 @@ Page
                     text: game.hotseat ? qsTr("Вердикт") : qsTr("Проверка")
                     highlighted: true
                     enabled: guessField.text.length === bridge.length
+                    // Вызывает submitGuess для одиночной игры или submitVerdict для матча вдвоём.
                     onClicked: {
                         AudioKit.playClick()
                         errText.text = ""
@@ -361,6 +376,7 @@ Page
                     text: qsTr("💡 Подсказка")
                     flat: true
                     enabled: !bridge.hintUsed && bridge.phase === GameBridge.Playing
+                    // Просит мост открыть цифру и позицию на текущем ходу.
                     onClicked: bridge.requestHint()
                 }
             }
@@ -398,6 +414,7 @@ Page
                 flat: true
                 visible: !game.hotseat
                 Layout.alignment: Qt.AlignHCenter
+                // Завершает текущую игру и возвращает фазу Setup.
                 onClicked: bridge.reset()
             }
         }
@@ -465,6 +482,7 @@ Page
                     clip: true
                     spacing: 6
                     model: rows
+                    // При добавлении строк прокручивает таблицу к последнему ходу.
                     onCountChanged: positionViewAtEnd()
                     add: Transition 
                     {
@@ -495,6 +513,7 @@ Page
                             y: row.appearShift 
                         }
 
+                        // После создания строки завершает её начальное смещение анимацией.
                         Component.onCompleted: row.appearShift = 0
                         width: historyView.width
                         height: 40
@@ -611,6 +630,7 @@ Page
                             text: qsTr("Ещё партию")
                             highlighted: true
                             Layout.fillWidth: true
+                            // Начинает одиночный реванш с текущей длиной, повторами и лимитом.
                             onClicked: bridge.startGame(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
                         }
 
@@ -620,6 +640,7 @@ Page
                             text: qsTr("В меню")
                             flat: true
                             Layout.fillWidth: true
+                            // Завершает текущую игру и возвращает фазу Setup.
                             onClicked: bridge.reset()
                         }
                     }
@@ -634,6 +655,7 @@ Page
                     anchors.rightMargin: 4
                     flat: true
                     text: "✕"
+                    // Сворачивает панель результата до компактной кнопки.
                     onClicked: game.bannerCollapsed = true
                 }
             }
@@ -676,6 +698,7 @@ Page
                 {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
+                    // Раскрывает результат повторно.
                     onClicked: game.bannerCollapsed = false
                 }
             }
@@ -746,6 +769,7 @@ Page
                             text: qsTr("Следующий раунд")
                             highlighted: true
                             Layout.fillWidth: true
+                            // Начинает ввод второго секрета с сохранёнными итогами первого раунда.
                             onClicked: bridge.nextRound()
                         }
 
@@ -757,6 +781,7 @@ Page
                             text: qsTr("Новый матч")
                             highlighted: true
                             Layout.fillWidth: true
+                            // Начинает новый матч с теми же параметрами.
                             onClicked: bridge.startMatch(bridge.length, bridge.allowRepeat, bridge.attemptLimit)
                         }
 
@@ -767,6 +792,7 @@ Page
                             text: qsTr("В меню")
                             flat: true
                             Layout.fillWidth: true
+                            // Завершает текущую игру и возвращает фазу Setup.
                             onClicked: bridge.reset()
                         }
                     }

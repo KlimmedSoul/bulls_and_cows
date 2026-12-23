@@ -15,6 +15,7 @@
 namespace sounds {
 
   // Игровые ресурсы используют 16-битные PCM-сэмплы. Меняем амплитуду в блоке data.
+  // Принимает WAV в памяти и процент громкости. Возвращает false, если подходящий блок не найден.
   inline bool scaleSamples(QByteArray& wav, int volume) 
   {
     if (wav.size() < 12 || !wav.startsWith("RIFF") || wav.mid(8, 4) != "WAVE") 
@@ -51,6 +52,7 @@ namespace sounds {
   }
 
   // У каждой громкости своя папка. Готовые копии используются повторно.
+  // Читает WAV из ресурсов и сохраняет обработанные копии. Пустой путь сигнализирует об ошибке.
   inline QString scaledDir(int volume) 
   {
     const QString dirPath =
@@ -63,11 +65,13 @@ namespace sounds {
 
     static constexpr std::array kNames = {"click", "win", "lose", "achievement"};
 
+    // Для каждого эффекта строим имя внутри папки текущей громкости.
     const auto targetFilePath = [&dirPath](const char* name) 
     {
       return QStringLiteral("%1/%2.wav").arg(dirPath, QLatin1String(name));
     };
 
+    // Используем быстрый путь, если кэш содержит полный набор эффектов.
     const bool allCached = std::all_of(kNames.begin(), kNames.end(), [&](const char* name) {
       return QFileInfo::exists(targetFilePath(name));
     });

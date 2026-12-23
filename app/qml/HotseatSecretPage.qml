@@ -9,6 +9,7 @@ Page {
     id: page
     objectName: "HotseatSecretPage"
     property var win: null
+    // Сохраняет ссылку на окно, из которого страница читает палитру и стек переходов.
     onWindowChanged: if (page.window) win = page.window
     readonly property int maker: bridge.hotseatMaker
 
@@ -55,6 +56,7 @@ Page {
             font.family: page.win.mono
             horizontalAlignment: TextInput.AlignHCenter
             placeholderText: "• ".repeat(bridge.length).trim()
+            // Клавиша Enter запускает ту же проверку секрета, что и кнопка «Готово».
             onAccepted: doneBtn.clicked()
         }
 
@@ -76,6 +78,7 @@ Page {
             Layout.preferredHeight: 48
             Layout.topMargin: 6
             enabled: secretField.text.length === bridge.length
+            // Передаёт скрытую строку из поля мосту для проверки.
             onClicked: 
             {
                 errText.text = ""
@@ -87,9 +90,11 @@ Page {
     Connections 
     {
         target: bridge
+        // Показывает ошибку секрета, чтобы загадывающий мог исправить ввод на этой странице.
         function onErrorOccurred(message) { errText.text = message }
     }
 
+    // После создания страницы получает доступ к окну, если событие смены окна ещё не пришло.
     Component.onCompleted: 
     {
         if (!win)

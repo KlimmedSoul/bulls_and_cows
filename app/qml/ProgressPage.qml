@@ -12,6 +12,7 @@ Page {
     id: page
     objectName: "ProgressPage"
     property var win: null
+    // Сохраняет ссылку на окно, из которого страница читает палитру и стек переходов.
     onWindowChanged: if (page.window) win = page.window
 
     readonly property color cCard:    win ? win.card : "transparent"
@@ -30,11 +31,13 @@ Page {
 
     readonly property string hiddenLabel: "???????"
 
+    // Форматирует показатели для текущего оформления.
     function n(v) 
     { 
         return page.win && page.win.devilish ? page.win.doom : String(v) 
     }
 
+    // Выбирает правильную форму подписи для чисел в сводке и истории.
     function plural(num, one, few, many) 
     {
         const a = num % 100, b = num % 10
@@ -44,6 +47,7 @@ Page {
         return many
     }
 
+    // Преобразует сохранённую дату в компактный вид для списка.
     function fmtDate(iso) 
     {
         const md = iso.slice(5, 10).replace("-", ".")
@@ -51,6 +55,7 @@ Page {
         return hm === "" ? md : md + " " + hm
     }
 
+    // После создания страницы получает доступ к окну, если событие смены окна ещё не пришло.
     Component.onCompleted: 
     {
         if (!win) win = Window.window
@@ -97,6 +102,7 @@ Page {
                     text: qsTr("🔥 Сбросить прогресс")
                     highlighted: true
                     Layout.alignment: Qt.AlignHCenter
+                    // У кнопки восстановления сразу запрашивает создание нового профиля.
                     onClicked: bridge.clearStats()
                 }
             }
@@ -221,6 +227,7 @@ Page {
                     visible: !bridge.tampered
                     Layout.alignment: Qt.AlignHCenter
                     Layout.bottomMargin: 8
+                    // В обычном режиме просит подтвердить сброс прогресса.
                     onClicked: resetPop.open()
                 }
             }
@@ -405,6 +412,7 @@ Page {
         heading: qsTr("Точно стереть статистику?")
         bodyText: qsTr("Статистика, рекорды и история будут удалены, настройки тоже.")
         yesText: qsTr("Сбросить")
+        // После подтверждения создаёт новый профиль через мост.
         onAccepted: bridge.clearStats()
     }
 }

@@ -10,6 +10,7 @@ namespace bc
 
   namespace {
 
+    // Пустой фильтр принимает любые записи, непустой принимает только выбранный режим.
     bool matches(const GameRecord& r, const std::string& modeFilter) 
     {
       return modeFilter.empty() || r.mode == modeFilter;
@@ -17,6 +18,7 @@ namespace bc
 
   }
 
+  // Считает партии и победы, целый процент побед и среднее количество попыток, включая поражения.
   StatsSummary statsSummary(const Stats& stats, const std::string& modeFilter) 
   {
     StatsSummary s;
@@ -38,6 +40,7 @@ namespace bc
   }
 
   // Для каждой комбинации настроек выбираем победу с наименьшим числом попыток.
+  // Группирует победы по ключу настроек, сохраняет минимум попыток и сортирует по ключу.
   std::vector<BestRecord> bestRecords(const Stats& stats, const std::string& modeFilter) 
   {
     std::vector<BestRecord> best;

@@ -11,6 +11,7 @@ namespace bc
 
   using AchievementId = std::string_view;
 
+  // Видимая запись каталога с постоянным ID и текстом для интерфейса.
   struct AchievementDef 
   {
     const char* id;
@@ -18,10 +19,13 @@ namespace bc
     const char* desc;
   };
 
+  // Возвращает указатель на начало статического каталога видимых наград.
   const AchievementDef* achievements() noexcept;
 
+  // Возвращает размер каталога, чтобы его можно было обойти по индексу.
   std::size_t achievementCount() noexcept;
 
+  // Накопленные показатели обновляются мостом перед проверкой событий.
   struct PlayerCounters 
   {
     int totalAttempts = 0;
@@ -32,6 +36,7 @@ namespace bc
 
   enum class EventMode { Single, Hotseat };
 
+  // Текущий режим, число быков и сведения о цифрах для обработчика попытки.
   struct AttemptScored 
   {
     int bulls = 0;
@@ -39,6 +44,7 @@ namespace bc
     unsigned digitBulls = 0;
   };
 
+  // Снимок завершённой успешной партии для проверки наград за победу.
   struct GameWon 
   {
     int attempts = 0;
@@ -48,16 +54,22 @@ namespace bc
     bool anyCows = false;
   };
 
+  // Число раундов, зачтённых победителю матча.
   struct MatchWon 
   {
     int winnerRounds = 0;
   };
 
+  // Событие, которое мост создаёт после ошибки чтения или проверки профиля.
   struct SaveTampered {};
 
+  // Проверяет первый бык, общее число попыток, одиночный марафон и набор цифр.
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const AttemptScored& event);
+  // Проверяет победу без коров, половину лимита с округлением вверх, пресет и повторы.
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const GameWon& event);
+  // Возвращает награду, если победитель взял два раунда.
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const MatchWon& event);
+  // Возвращает служебный ID события неверного сохранения.
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const SaveTampered& event);
 
 }

@@ -15,6 +15,7 @@ public:
   using QProcess::QProcess;
   QML_ELEMENT
 
+  // Принимает путь к подготовленному WAV. После запуска проигрывателя Qt удалит временный объект QProcess.
   Q_INVOKABLE void playDetached(const QString &file) 
   {
     startDetached(QStringLiteral("aplay"), {QStringLiteral("-q"), file});

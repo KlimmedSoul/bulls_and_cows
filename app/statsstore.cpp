@@ -28,6 +28,7 @@ namespace {
 
   constexpr char kKey[] = "bc-local-stats-key-2026";
 
+  // Добавляет строку JSON с кавычками и экранирует специальные и управляющие символы.
   void appendJsonString(const std::string& s, std::string& out) 
   {
     out += '"';
@@ -59,6 +60,7 @@ namespace {
   }
 
   // Записываем историю, настройки и достижения в постоянном порядке для совместимости сохранений.
+  // Преобразует профиль в значение поля data. Результат используется при записи и вычислении тега.
   std::string canonicalData(const bc::Stats& stats, const Settings& settings) 
   {
     std::string out = "{\"achievements\":{";
@@ -126,6 +128,7 @@ namespace {
     std::vector<Json> arr;
     std::vector<std::pair<std::string, Json>> obj;
 
+    // Ищет поле среди пар ключ–значение. Возвращает nullptr, когда ключ отсутствует.
     const Json* find(const std::string& key) const 
     {
       for (const std::pair<std::string, Json>& kv : obj) 
@@ -143,8 +146,10 @@ namespace {
   class Parser 
   {
    public:
+    // Забирает входную строку во владение. Курсор начинает чтение с первого байта.
     explicit Parser(std::string text) : t_(std::move(text)) {}
 
+    // Продвигает курсор через пробельные символы между элементами.
     void skipWs() 
     {
       while (pos_ < t_.size() && std::isspace(static_cast<unsigned char>(t_[pos_]))) {
@@ -152,6 +157,7 @@ namespace {
       }
     }
 
+    // Возвращает следующий значимый символ без его потребления. Конец ввода считается ошибкой.
     char peek()
     {
       skipWs();
@@ -160,18 +166,21 @@ namespace {
       return t_[pos_];
     }
 
+    // Проверяет ожидаемый символ и сдвигает курсор на один байт.
     void expect(char c) 
     {
       if (peek() != c) throw std::runtime_error("json: unexpected char");
       ++pos_;
     }
 
+    // Проверяет, что после значения остались только пробелы.
     void expectEnd() 
     {
       skipWs();
       if (pos_ != t_.size()) throw std::runtime_error("json: trailing data");
     }
 
+    // По первому символу выбирает разбор объекта, массива, строки, числа или логического значения.
     Json parseValue() 
     {
       Json v;
@@ -211,6 +220,7 @@ namespace {
       return v;
     }
 
+    // Проверяет, что следующее значение начинается с кавычки. Используется для ключей и строковых полей.
     std::string parseStringValue() 
     {
       if (peek() != '"') throw std::runtime_error("json: string expected");
@@ -218,6 +228,8 @@ namespace {
       return parseString();
     }
 
+    // Выделяет исходные байты одного значения, продвигая курсор до его конца.
+    // Так загрузчик проверяет то представление data, которое записано в файле.
     std::string parseRawValue() 
     {
       skipWs();
@@ -228,6 +240,7 @@ namespace {
     }
 
    private:
+    // Прочитывает пары ключ–значение между фигурными скобками, включая пустой объект.
     void parseObject(std::vector<std::pair<std::string, Json>>& out) 
     {
       expect('{');
@@ -254,6 +267,7 @@ namespace {
       }
     }
 
+    // Прочитывает список значений между квадратными скобками, включая пустой массив.
     void parseArray(std::vector<Json>& out) 
     {
       expect('[');
@@ -277,6 +291,7 @@ namespace {
       }
     }
 
+    // Собирает строку до закрывающей кавычки и декодирует экранированные символы.
     std::string parseString() 
     {
       expect('"');
@@ -314,6 +329,7 @@ namespace {
       }
     }
 
+    // Считывает четыре шестнадцатеричные цифры Unicode-последовательности и двигает курсор.
     unsigned parseHex4() 
     {
       if (pos_ + 4 > t_.size()) 
@@ -335,6 +351,7 @@ namespace {
     }
 
 
+    // Получает Unicode-код. Подходящую пару UTF-16-суррогатов объединяет в одну кодовую точку.
     unsigned parseCodepoint() 
     {
       unsigned cp = parseHex4();
@@ -352,6 +369,7 @@ namespace {
 
     }
 
+    // Просматривает четыре цифры по указанной позиции без изменения основного курсора.
     unsigned parseHex4At(std::size_t at) 
     {
       const std::string hex = t_.substr(at, 4);
@@ -366,6 +384,7 @@ namespace {
     }
 
 
+    // Добавляет кодовую точку в выходную строку в кодировке UTF-8.
     static void appendUtf8(unsigned cp, std::string& out) 
     {
       if (cp < 0x80) 
@@ -392,6 +411,7 @@ namespace {
       }
     }
 
+    // Распознаёт литерал true или false и продвигает курсор после слова.
     bool parseBool() 
     {
       if (t_.compare(pos_, 4, "true") == 0) 
@@ -409,6 +429,8 @@ namespace {
       throw std::runtime_error("json: bad literal");
     }
 
+    // Собирает текст числового значения и преобразует его через std::stod.
+    // Ограничения для отдельных полей проверяются при чтении профиля.
     double parseNumber() 
     {
       const std::size_t start = pos_;
@@ -432,6 +454,7 @@ namespace {
     std::string sig;
   };
 
+  // Разбирает внешние поля data и sig. Возвращает исходный фрагмент данных и сохранённый тег.
   Envelope parseEnvelope(const std::string& text) 
   {
     Parser p(text);
@@ -470,6 +493,7 @@ namespace {
     return e;
   }
 
+  // Возвращает обязательное строковое поле. При отсутствии или неверном типе сообщает об ошибке.
   const std::string& strField(const Json& o, const std::string& key) 
   {
     const Json* v = o.find(key);
@@ -479,6 +503,7 @@ namespace {
     return v->str;
   }
 
+  // Читает счётчик. Проверяет, что значение является конечным неотрицательным целым числом.
   unsigned uintField(const Json& o, const std::string& key) 
   {
     const Json* v = o.find(key);
@@ -491,10 +516,12 @@ namespace {
   }
 
 
+  // Проверяет строковый формат ширина x высота. Допустимые пресеты выбираются в GameBridge.
   bool isResolutionStr(const std::string& s) {
     const std::size_t x = s.find('x');
     if (x == std::string::npos || x == 0 || x + 1 >= s.size()) return false;
 
+    // Применяем одинаковое ограничение в четыре цифры к ширине и высоте.
     const auto digits = [](std::string_view p) 
     {
       if (p.size() > 4) 
@@ -516,6 +543,7 @@ namespace {
   }
 
   // Отдельные отсутствующие или неверные настройки оставляют значения по умолчанию.
+  // Загружает по отдельности громкость 0–100, разрешение и логический флаг полноэкранного режима.
   Settings parseSettings(const Json& root) 
   {
     Settings s;
@@ -551,6 +579,7 @@ namespace {
 
 
   // В истории обязательны записи партий. В старых сохранениях достижения и счётчики могли отсутствовать.
+  // Создаёт структуры истории и наград из проверенного data и заполняет настройки вызывающей стороны.
   bc::Stats parseStats(const std::string& dataRaw, Settings& settings) 
   {
     Parser p(dataRaw);
@@ -630,6 +659,7 @@ namespace {
   }
 
 
+  // Возвращает шестнадцатеричное представление HMAC-SHA256 для проверки целостности данных сохранения.
   QByteArray hmacHex(const QByteArray& data) {
     static_assert(sizeof(kKey) - 1 <= 64, "ключ HMAC не длиннее блока sha256");
     QByteArray key(kKey, sizeof(kKey) - 1);
@@ -650,6 +680,7 @@ namespace {
 namespace store {
 
   // BC_STATS_PATH позволяет выбрать отдельный файл для запуска или проверки игры.
+  // По умолчанию использует каталог данных приложения, предоставленный QStandardPaths.
   std::string statsFilePath() 
   {
     const QByteArray env = qgetenv("BC_STATS_PATH");
@@ -659,6 +690,8 @@ namespace store {
   }
 
   // Отсутствие файла означает первый запуск. Ошибка чтения или проверки помечает сохранение как неверное.
+  // Проверяет внешнюю структуру и целостность перед заполнением прикладных данных.
+  // При ошибке возвращает состояние, которое интерфейс предлагает явно сбросить.
   LoadResult loadStats() 
   {
     LoadResult r;
@@ -693,6 +726,8 @@ namespace store {
     return r;
   }
 
+  // Создаёт каталог профиля и записывает весь JSON через QSaveFile.
+  // Результат true подтверждает, что запись целиком зафиксирована на диске.
   bool saveStats(const bc::Stats& stats, const Settings& settings) 
   {
     const std::string data = canonicalData(stats, settings);

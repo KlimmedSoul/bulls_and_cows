@@ -21,6 +21,8 @@
 #include "gamebridge.hpp"
 #include "sounds.hpp"
 
+// Готовит Qt, ставит стиль Material, регистрирует общие объекты для QML.
+// После загрузки окна app.exec() запускает цикл событий и возвращает код выхода.
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
@@ -37,6 +39,7 @@ int main(int argc, char *argv[])
     // Имя модуля задано в app/CMakeLists.txt. Main открывает главное окно.
     engine.loadFromModule("bulls_and_cows", "Main");
     
+    // Пустой список означает, что движок не смог создать корневой объект. Завершаем запуск с ошибкой.
     if (engine.rootObjects().isEmpty()) return EXIT_FAILURE;
 
     return app.exec();

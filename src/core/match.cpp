@@ -4,6 +4,7 @@
 
 namespace bc {
 
+  // Фиксирует количество попыток и успех текущего отгадывающего, меняет загадывающего и возвращает итог.
   RoundOutcome finishRound(MatchState& match, bool guessed, int attemptsTaken) 
   {
     // Результат записываем для отгадывающего до передачи роли загадывающего.
@@ -42,6 +43,7 @@ namespace bc {
     return out;
   }
 
+  // Проверяет достижение фиксированного числа завершённых раундов.
   bool matchFinished(const MatchState& match) noexcept 
   {
     return match.round >= kMatchRounds;

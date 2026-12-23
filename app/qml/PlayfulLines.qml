@@ -14,6 +14,7 @@ QtObject {
         []   // Mocking
     ]
 
+    // Возвращает случайную строку заданной эмоции. При нескольких вариантах избегает немедленного повтора.
     function pick(emotion) 
     {
         const opts = lines[emotion]

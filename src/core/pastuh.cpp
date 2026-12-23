@@ -5,6 +5,7 @@
 namespace bc 
 {
 
+  // Реагирует на промежуточную попытку. Бык имеет приоритет над коровой.
   Emotion reactTo(int bulls, int cows) noexcept 
   {
     if (bulls > 0) return Emotion::Angry;
@@ -13,6 +14,7 @@ namespace bc
     return Emotion::Gloating;
   }
 
+  // Выбирает финальную эмоцию. Победа игрока вызывает плач, проигрыш вызывает насмешку.
   Emotion reactTo(bool playerGuessed) noexcept 
   {
     return playerGuessed ? Emotion::Crying : Emotion::Mocking;

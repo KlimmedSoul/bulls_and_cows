@@ -21,6 +21,7 @@ ApplicationWindow {
     property bool dark: false
     readonly property bool devilish: bridge.tampered
     readonly property string doom: "66666666"
+    // Форматирует число для общего интерфейса. Для профиля с ошибкой используется специальная надпись.
     function num(n) { return devilish ? doom : String(n) }
 
     // Цвета окна наследуются страницами. Палитра зависит от темы и состояния сохранения.
@@ -38,6 +39,7 @@ ApplicationWindow {
 
     Material.theme: dark || devilish ? Material.Dark : Material.Light
 
+    // Передаёт звуку подготовленный каталог и применяет сохранённые настройки окна.
     Component.onCompleted: 
     {
         AudioKit.soundsDir = soundsDir
@@ -46,12 +48,14 @@ ApplicationWindow {
         if (bridge.fullscreen) win.showFullScreen()
     }
 
+    // Из строки ширина x высота получает два числа и задаёт размер окна.
     function applyResolution() 
     {
         const wh = bridge.resolution.split("x")
         win.width = parseInt(wh[0], 10)
         win.height = parseInt(wh[1], 10)
     }
+    // Входит в полноэкранный режим или возвращает окно к сохранённому размеру.
     function applyFullscreen() 
     {
         if (bridge.fullscreen) 
@@ -82,6 +86,7 @@ ApplicationWindow {
                 text: "←"
                 font.pixelSize: 20
                 visible: stack.depth > 1 && (!stack.currentItem || stack.currentItem.objectName !== "SettingsPage")
+                // Кнопка «Назад» сбрасывает текущую игру и поднимается к корню стека.
                 onClicked: 
                 {
                     bridge.reset()
@@ -107,6 +112,7 @@ ApplicationWindow {
                 text: "⚙"
                 font.pixelSize: 20
                 visible: !stack.currentItem || stack.currentItem.objectName !== "SettingsPage"
+                // Открывает экран настроек поверх страницы, с которой пришёл пользователь.
                 onClicked: stack.push("SettingsPage.qml")
             }
 
@@ -115,6 +121,7 @@ ApplicationWindow {
                 objectName: "SoundToggle"
                 text: AudioKit.soundOn ? "🔊" : "⚪︎"
                 font.pixelSize: 20
+                // Меняет флаг звука текущего сеанса в общем объекте AudioKit.
                 onClicked: AudioKit.soundOn = !AudioKit.soundOn
             }
 
@@ -122,6 +129,7 @@ ApplicationWindow {
             {
                 text: win.dark ? "☀" : "☾"
                 font.pixelSize: 20
+                // Переключает светлую и тёмную палитры текущего сеанса.
                 onClicked: win.dark = !win.dark
             }
         }
@@ -143,6 +151,7 @@ ApplicationWindow {
     {
         id: rescaleSounds
         interval: 300
+        // После паузы загружает временный набор звуков нужной громкости.
         onTriggered: AudioKit.soundsDir = bridge.rescaleSounds()
     }
 
@@ -157,8 +166,10 @@ ApplicationWindow {
     Connections 
     {
         target: bridge
+        // Показывает сообщение об ошибке записи на пять секунд.
         function onSaveFailed(message) { saveError.show(message, 5000) }
         // В матче страницы ввода секрета, ширмы и раунда сменяют друг друга в стеке.
+        // Playing открывает игру, MakerSecret открывает ввод, Veil открывает ширму, Setup возвращает к меню.
         function onPhaseChanged() {
             if (bridge.phase === GameBridge.Playing) 
             {
@@ -181,8 +192,11 @@ ApplicationWindow {
             }
         }
 
+        // После изменения настроек применяет новый размер.
         function onResolutionChanged() { applyResolution() }
+        // После изменения настроек переключает режим окна.
         function onFullscreenChanged() { applyFullscreen() }
+        // Отменяет предыдущую подготовку звука и ждёт окончания движения ползунка.
         function onVolumeChanged() { rescaleSounds.restart() }
     }
 }

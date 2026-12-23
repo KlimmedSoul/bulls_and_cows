@@ -9,6 +9,7 @@ Page {
     id: page
     objectName: "VeilPage"
     property var win: null
+    // Сохраняет ссылку на окно, из которого страница читает палитру и стек переходов.
     onWindowChanged: if (page.window) win = page.window
     readonly property int guesser: 1 - bridge.hotseatMaker
 
@@ -50,10 +51,12 @@ Page {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredHeight: 48
             Layout.topMargin: 12
+            // Подтверждает передачу устройства и открывает страницу игры.
             onClicked: bridge.beginGuessing()
         }
     }
 
+    // После создания страницы получает доступ к окну, если событие смены окна ещё не пришло.
     Component.onCompleted: 
     {
         if (!win) win = Window.window

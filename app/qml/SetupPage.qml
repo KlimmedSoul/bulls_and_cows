@@ -10,6 +10,7 @@ Page {
     objectName: "SetupPage"
     property bool hotseat: false
     property var win: null
+    // Сохраняет ссылку на окно, из которого страница читает палитру и стек переходов.
     onWindowChanged: if (page.window) win = page.window
 
     // Подсветка пресета зависит от текущих значений формы.
@@ -52,6 +53,7 @@ Page {
                     property bool selected: page.preset === index
                     text: modelData
                     Layout.fillWidth: true
+                    // Заполняем поля конфигурацией из ядра. Сначала задаём повторы, от которых зависит предел длины.
                     onClicked: 
                     {
                         const settings = bridge.presetSettings(index)
@@ -88,6 +90,7 @@ Page {
                 from: 2
                 to: repSwitch.checked ? 6 : 10
                 value: 4
+                // Когда меняется предельная длина, приводит текущее значение к допустимому диапазону.
                 onToChanged: if (value > to) value = to
                 contentItem: Text 
                 {
@@ -178,6 +181,7 @@ Page {
             highlighted: true
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 8
+            // После очистки предыдущей ошибки запускаем режим, выбранный на главном экране.
             onClicked: 
             {
                 errText.text = ""
@@ -190,9 +194,11 @@ Page {
     Connections 
     {
         target: bridge
+        // При ошибке запуска оставляет форму открытой и показывает текст от моста.
         function onErrorOccurred(message) { errText.text = message }
     }
 
+    // После создания страницы получает доступ к окну, если событие смены окна ещё не пришло.
     Component.onCompleted: 
     {
         if (!win)

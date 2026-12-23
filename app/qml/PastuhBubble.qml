@@ -16,6 +16,7 @@ Item {
 
     width: Math.max(48, cardLabel.implicitWidth + 24)
     height: Math.max(24, cardLabel.implicitHeight + 12)
+    // Следим за непрозрачностью, чтобы облачко оставалось видимым до окончания исчезновения.
     opacity: shown ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 150 } }

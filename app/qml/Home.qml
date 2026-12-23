@@ -9,9 +9,11 @@ Page {
     id: home
     objectName: "HomePage"
     property var win: null
+    // Сохраняет ссылку на окно, из которого страница читает палитру и стек переходов.
     onWindowChanged: if (home.window) win = home.window
     readonly property bool wide: width >= 720
 
+    // После создания страницы получает доступ к окну, если событие смены окна ещё не пришло.
     Component.onCompleted: 
     {
         if (!win) win = Window.window
@@ -59,6 +61,7 @@ Page {
                 sub: qsTr("Программа загадает число")
                 Layout.fillWidth: true
                 Layout.preferredHeight: home.wide ? 170 : 84
+                // Открывает общую форму с одиночным режимом по умолчанию.
                 onClicked: home.win.stackView.push("SetupPage.qml")
             }
 
@@ -73,6 +76,7 @@ Page {
                 sub: qsTr("По очереди на одном устройстве")
                 Layout.fillWidth: true
                 Layout.preferredHeight: home.wide ? 170 : 84
+                // Открывает ту же форму с начальным признаком матча.
                 onClicked: home.win.stackView.push("SetupPage.qml", { hotseat: true })
             }
         }
@@ -83,6 +87,7 @@ Page {
             flat: true
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 2
+            // Открывает сводку, историю, рекорды и награды.
             onClicked: home.win.stackView.push("ProgressPage.qml")
         }
     }

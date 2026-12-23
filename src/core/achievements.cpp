@@ -26,16 +26,19 @@ namespace bc
     constexpr unsigned kAllDigitBulls = 0x3FF;  // биты 0-9
   }
 
+  // Возвращает указатель на начало статического каталога видимых наград.
   const AchievementDef* achievements() noexcept 
   {
     return kAchievements;
   }
 
+  // Возвращает размер каталога, чтобы его можно было обойти по индексу.
   std::size_t achievementCount() noexcept 
   {
     return sizeof(kAchievements) / sizeof(kAchievements[0]);
   }
 
+  // Проверяет первый бык, общее число попыток, одиночный марафон и набор цифр.
   std::vector<AchievementId> onEvent(const PlayerCounters& c, const AttemptScored& e) 
   {
     std::vector<AchievementId> ids;
@@ -50,6 +53,7 @@ namespace bc
     return ids;
   }
 
+  // Проверяет победу без коров, половину лимита с округлением вверх, пресет и повторы.
   std::vector<AchievementId> onEvent(const PlayerCounters&, const GameWon& e) 
   {
     std::vector<AchievementId> ids;
@@ -64,6 +68,7 @@ namespace bc
     return ids;
   }
 
+  // Возвращает награду, если победитель взял два раунда.
   std::vector<AchievementId> onEvent(const PlayerCounters&, const MatchWon& e) 
   {
     std::vector<AchievementId> ids;
@@ -71,6 +76,7 @@ namespace bc
     return ids;
   }
 
+  // Возвращает служебный ID события неверного сохранения.
   std::vector<AchievementId> onEvent(const PlayerCounters&, const SaveTampered&) 
   {
     return {"where_am_i"};

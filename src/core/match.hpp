@@ -7,11 +7,13 @@ namespace bc
 
   enum class Turn { Player1, Player2 };
 
+  // Отображает Player1 и Player2 в индексы 0 и 1 для массивов результата.
   constexpr int turnIndex(Turn turn) noexcept 
   {
     return turn == Turn::Player1 ? 0 : 1;
   }
 
+  // Возвращает противоположную роль игрока в матче.
   constexpr Turn otherTurn(Turn turn) noexcept 
   {
     return turn == Turn::Player1 ? Turn::Player2 : Turn::Player1;
@@ -29,6 +31,7 @@ namespace bc
     bool guessed[2] = {false, false};
   };
 
+  // Причина результата используется мостом для выбора текста. OpponentPending означает, что второй раунд ещё впереди.
   enum class RoundResult 
   {
     OpponentPending,
@@ -48,8 +51,10 @@ namespace bc
     RoundResult result;
   };
 
+  // Фиксирует количество попыток и успех текущего отгадывающего, меняет загадывающего и возвращает итог.
   RoundOutcome finishRound(MatchState& match, bool guessed, int attemptsTaken);
 
+  // Проверяет достижение фиксированного числа завершённых раундов.
   bool matchFinished(const MatchState& match) noexcept;
 
 }

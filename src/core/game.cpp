@@ -11,6 +11,7 @@ namespace bc
 {
 
   // В одиночной игре секрет генерируется. В матче мост передаёт секрет загадывающего.
+  // Проверяет настройки и создаёт пустую историю. Для непустого аргумента secret проверяет заданный секрет.
   GameState createGame(const GameConfig& config, std::mt19937& rng, const std::string& secret) 
   {
     if (secret.empty()) 
@@ -26,6 +27,7 @@ namespace bc
     return GameState{config, secret, {}};
   }
 
+  // Проверяет, что партия продолжается, рассчитывает быков и коров и добавляет успешную попытку.
   Score attempt(GameState& game, const std::string& guess) 
   {
     if (gameResult(game) != GameResult::InProgress) 
@@ -39,6 +41,7 @@ namespace bc
   }
 
   // Проверка победы идёт первой, чтобы последняя допустимая попытка могла выиграть.
+  // По последней записи определяет победу, затем проверяет расход лимита. Нулевой лимит бесконечен.
   GameResult gameResult(const GameState& game) noexcept 
   {
     if (!game.history.empty() && game.history.back().score.bulls == game.config.length) 

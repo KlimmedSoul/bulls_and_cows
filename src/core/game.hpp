@@ -22,10 +22,13 @@ namespace bc
 
   enum class GameResult { InProgress, Won, Lost };
 
+  // Проверяет настройки и создаёт пустую историю. Для непустого аргумента secret проверяет заданный секрет.
   GameState createGame(const GameConfig& config, std::mt19937& rng, const std::string& secret = {});
 
+  // Проверяет, что партия продолжается, рассчитывает быков и коров и добавляет успешную попытку.
   Score attempt(GameState& game, const std::string& guess);
 
+  // По последней записи определяет победу, затем проверяет расход лимита. Нулевой лимит бесконечен.
   GameResult gameResult(const GameState& game) noexcept;
 
 }

@@ -9,11 +9,16 @@ QtObject {
     property bool soundOn: true
     property string soundsDir: ""
 
+    // Запрашивает WAV короткого нажатия.
     function playClick() { play("click.wav") }
+    // Запрашивает WAV победы.
     function playWin() { play("win.wav") }
+    // Запрашивает WAV поражения.
     function playLose() { play("lose.wav") }
+    // Запрашивает WAV открытия достижения.
     function playAchievement() { play("achievement.wav") }
 
+    // При включённом звуке создаёт временный AplayProcess с путём к подготовленному файлу.
     function play(file) {
         if (!kit.soundOn || kit.soundsDir === "")
             return
@@ -23,6 +28,7 @@ QtObject {
     property Component player: Component {
         AplayProcess {
             required property string file
+            // Запускает воспроизведение сразу после создания адаптера.
             Component.onCompleted: playDetached(file)
         }
     }

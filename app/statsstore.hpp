@@ -24,10 +24,13 @@ namespace store {
     bool tampered = false;
   };
 
+  // Возвращает путь из BC_STATS_PATH или из системного каталога данных приложения.
   std::string statsFilePath();
 
+  // Читает прогресс, настройки и состояние проверки. При первом запуске возвращает значения по умолчанию.
   LoadResult loadStats();
 
+  // Заменяет сохранение целиком. Возвращает false при ошибке создания каталога или записи.
   bool saveStats(const bc::Stats& stats, const Settings& settings);
 
 }

@@ -15,6 +15,7 @@ namespace bc
     int cows = 0;
   };
 
+  // Проверяет настройки и обе строки, после чего возвращает вердикт. Неправильные данные вызывают invalid_argument.
   Score evaluate(const std::string& secret, const std::string& guess, const GameConfig& config);
 
 }
