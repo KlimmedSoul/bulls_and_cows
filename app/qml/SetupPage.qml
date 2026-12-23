@@ -160,7 +160,7 @@ Page {
 
         Label 
         {
-            text: limitSpin.value === 0 ? qsTr("%1 — играть без лимита").arg(String(0)) : ""
+            text: limitSpin.value === 0 ? qsTr("%1 - играть без лимита").arg(String(0)) : ""
             color: page.win.sub
             font.pixelSize: 12
         }

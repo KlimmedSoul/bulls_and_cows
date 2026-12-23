@@ -85,7 +85,7 @@ Page {
             flat: true
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 2
-            // Открывает сводку, историю, рекорды и награды.
+            // Открывает сводку, историю, рекорды и ачивки.
             onClicked: home.win.stackView.push("ProgressPage.qml")
         }
     }

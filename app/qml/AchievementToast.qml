@@ -10,7 +10,7 @@ Rectangle {
     property bool showing: false
     property var queue: []
 
-    // Показывает все награды по порядку, включая несколько наград за один ход.
+    // Показывает все ачивки по порядку, включая несколько ачивок за один ход.
     function add(title) {
         queue.push(title)
         if (!showing)
@@ -25,7 +25,7 @@ Rectangle {
         opacity = 0
     }
 
-    // Показывает следующую награду или скрывает уведомление при пустой очереди.
+    // Показывает следующую ачивку или скрывает уведомление при пустой очереди.
     function next() {
         if (queue.length === 0) {
             showing = false

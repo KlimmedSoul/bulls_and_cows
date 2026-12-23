@@ -18,8 +18,10 @@ namespace bc {
     const int maker = turnIndex(match.maker);
     const int guesser = turnIndex(otherTurn(match.maker));
     const int roundWinner = guessed ? guesser : maker;
+
     match.guessed[guesser] = guessed;
     match.attempts[guesser] = attemptsTaken;
+
     ++match.roundWins[roundWinner];
     ++match.round;
     match.maker = otherTurn(match.maker);
@@ -31,16 +33,19 @@ namespace bc {
       out.winner = roundWinner;
       return out;
     }
+    
     // Две победы сравниваем по числу попыток. Равный результат даёт ничью.
     if (match.guessed[0] && match.guessed[1] && match.attempts[0] != match.attempts[1]) 
     {
       out.result = RoundResult::FewerAttempts;
       out.winner = match.attempts[0] < match.attempts[1] ? 0 : 1;
-    } else if (match.guessed[0] != match.guessed[1]) 
+    } 
+    else if (match.guessed[0] != match.guessed[1]) 
     {
       out.result = RoundResult::OpponentMissed;
       out.winner = match.guessed[0] ? 0 : 1;
-    } else 
+    } 
+    else 
     {
       out.result = RoundResult::Draw;
       out.winner = -1;

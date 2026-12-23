@@ -1,4 +1,4 @@
-// Ввод секрета в начале раунда вдвоём. Поле скрывает цифры, мост проверяет ввод и открывает ширму.
+// Ввод числа в начале раунда вдвоём. Поле скрывает цифры, мост проверяет ввод и открывает ширму.
 
 import QtQuick
 import QtQuick.Window
@@ -56,7 +56,7 @@ Page {
             font.family: page.win.mono
             horizontalAlignment: TextInput.AlignHCenter
             placeholderText: "• ".repeat(bridge.length).trim()
-            // Клавиша Enter запускает ту же проверку секрета, что и кнопка «Готово».
+            // Клавиша Enter запускает ту же проверку числа, что и кнопка «Готово».
             onAccepted: doneBtn.clicked()
         }
 
@@ -90,7 +90,7 @@ Page {
     Connections 
     {
         target: bridge
-        // Показывает ошибку секрета, чтобы загадывающий мог исправить ввод на этой странице.
+        // Показывает ошибку числа, чтобы загадывающий мог исправить ввод на этой странице.
         function onErrorOccurred(message) { errText.text = message }
     }
 

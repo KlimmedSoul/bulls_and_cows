@@ -11,7 +11,7 @@
 
 namespace bc {
 
-  // Возвращает true для длины 2–10 и неотрицательного лимита.
+  // Возвращает true для длины 2-10 и неотрицательного лимита.
   bool isValidGameConfig(const GameConfig& config) noexcept 
   {
     return config.length >= 2 && config.length <= 10 && config.attemptLimit >= 0;
@@ -26,7 +26,7 @@ namespace bc {
     }
   }
 
-  // Возвращает первую причину отказа в порядке длина, допустимые цифры, повторы.
+  // Возвращает первую причину отказа в порядке: 1) длина 2) допустимые цифры 3) повторы.
   SequenceError checkSequence(const std::string& sequence, const GameConfig& config) noexcept 
   {
     if (sequence.size() != static_cast<std::size_t>(config.length)) 

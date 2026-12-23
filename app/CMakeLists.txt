@@ -26,8 +26,9 @@ qt_add_qml_module(bulls_and_cows
             qml/HotseatSecretPage.qml qml/VeilPage.qml
             qml/AchievementToast.qml qml/AudioKit.qml
             qml/Pastuh.qml
-  # WAV отмечают четыре события. click — нажатие, win — победа,
-  # lose — поражение, achievement — получение достижения.
+  # WAV отмечают четыре события: 
+  # click - нажатие, win - победа,
+  # lose - поражение, achievement - получение достижения.
   RESOURCES qml/assets/logo.svg qml/assets/logo_dark.svg
             qml/assets/pastuh.svg qml/assets/pastuh_gloating.svg qml/assets/pastuh_doubtful.svg
             qml/assets/pastuh_angry.svg qml/assets/pastuh_crying.svg qml/assets/pastuh_mocking.svg

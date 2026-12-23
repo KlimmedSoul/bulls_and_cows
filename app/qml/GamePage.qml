@@ -29,7 +29,7 @@ Page
         id: rows 
     }
 
-    // Выбирает одну из трёх форм слова по числу и отдельно обрабатывает 11–14.
+    // Выбирает одну из трёх форм слова по числу и отдельно обрабатывает 11-14.
     function plural(n, one, few, many) 
     {
         const a = n % 100, b = n % 10
@@ -177,7 +177,7 @@ Page
                 spacing: 10
                 Label 
                 {
-                    text: game.lastRow ? String(game.lastRow.bulls) + " " + game.plural(game.lastRow.bulls, "бык", "быка", "быков") : "—"
+                    text: game.lastRow ? String(game.lastRow.bulls) + " " + game.plural(game.lastRow.bulls, "бык", "быка", "быков") : "-"
                     color: game.lastRow ? game.win.bull : game.win.sub
                     font.pixelSize: 40
                     font.bold: true
@@ -200,7 +200,7 @@ Page
 
                 Label 
                 {
-                    text: game.lastRow ? String(game.lastRow.cows) + " " + game.plural(game.lastRow.cows, "корова", "коровы", "коров") : "—"
+                    text: game.lastRow ? String(game.lastRow.cows) + " " + game.plural(game.lastRow.cows, "корова", "коровы", "коров") : "-"
                     color: game.lastRow ? game.win.cow : game.win.sub
                     font.pixelSize: 40
                     font.bold: true
@@ -266,7 +266,7 @@ Page
                     text: "+"
                     font.pixelSize: 18
                     enabled: game.verdictBulls + game.verdictCows < bridge.length
-                    // Увеличивает число быков, пока сумма вердикта помещается в длину секрета.
+                    // Увеличивает число быков, пока сумма вердикта помещается в длину числа.
                     onClicked: game.verdictBulls += 1
                 }
 
@@ -722,7 +722,7 @@ Page
 
                     Label 
                     {
-                        text: qsTr("Счёт по раундам: игрок 1 — %1 · игрок 2 — %2").arg(String(bridge.hotseatScore[0])).arg(String(bridge.hotseatScore[1]))
+                        text: qsTr("Счёт по раундам: игрок 1 - %1 · игрок 2 - %2").arg(String(bridge.hotseatScore[0])).arg(String(bridge.hotseatScore[1]))
                         color: game.win.sub
                         font.pixelSize: 12
                         Layout.alignment: Qt.AlignHCenter
@@ -739,7 +739,7 @@ Page
                             text: qsTr("Следующий раунд")
                             highlighted: true
                             Layout.fillWidth: true
-                            // Начинает ввод второго секрета с сохранёнными итогами первого раунда.
+                            // Начинает ввод второго числа с сохранёнными итогами первого раунда.
                             onClicked: bridge.nextRound()
                         }
 

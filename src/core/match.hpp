@@ -31,7 +31,7 @@ namespace bc
     bool guessed[2] = {false, false};
   };
 
-  // Причина результата используется мостом для выбора текста. OpponentPending означает, что второй раунд ещё впереди.
+  // Причина результата используется для выбора текста. OpponentPending означает, что есть еще раунды.
   enum class RoundResult 
   {
     OpponentPending,
@@ -40,15 +40,14 @@ namespace bc
     Draw,
   };
 
-  // winner — индекс победителя раунда при OpponentPending, иначе победителя матча или -1 при ничьей.
+  // winner - индекс победителя раунда при OpponentPending, иначе победителя матча или -1 при ничьей.
   struct RoundOutcome 
   {
     int winner;
     RoundResult result;
   };
 
-  // Фиксирует количество попыток и успех текущего отгадывающего, меняет загадывающего и возвращает итог.
-  // В завершённом матче выбрасывает std::logic_error.
+  // Фиксирует количество попыток и успех отгадывающего, меняет загадывающего и возвращает итог.
   RoundOutcome finishRound(MatchState& match, bool guessed, int attemptsTaken);
 
   // Проверяет достижение фиксированного числа завершённых раундов.

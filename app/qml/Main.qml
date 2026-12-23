@@ -178,7 +178,7 @@ ApplicationWindow {
         }
         // Показывает сообщение об ошибке записи на пять секунд.
         function onSaveFailed(message) { saveError.show(message, 5000) }
-        // В матче страницы ввода секрета, ширмы и раунда сменяют друг друга в стеке.
+        // В матче страницы ввода числа, ширмы и раунда сменяют друг друга в стеке.
         // Playing открывает игру, MakerSecret открывает ввод, Veil открывает ширму, Setup возвращает к меню.
         function onPhaseChanged() {
             if (bridge.phase === GameBridge.Playing) 

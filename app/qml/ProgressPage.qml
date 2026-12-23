@@ -23,7 +23,7 @@ Page {
     readonly property color cError:   win ? win.error : "#B3392F"
     readonly property string cMono:   win ? win.mono : "monospace"
 
-    // Привязки обновляются по сигналам моста после записи партии, сброса или награды.
+    // Привязки обновляются по сигналам моста после записи партии, сброса или ачивки.
     readonly property var summary: bridge.statsSummary
     readonly property var records: bridge.recordsList
     readonly property var history: bridge.historyList
@@ -82,7 +82,7 @@ Page {
             TabButton { text: qsTr("📊  Статистика") }
             TabButton { text: qsTr("🏅  Рекорды") }
             TabButton { text: qsTr("🕘  История") }
-            TabButton { objectName: "AchievementsTab"; text: qsTr("🏆  Награды") }
+            TabButton { objectName: "AchievementsTab"; text: qsTr("🏆  Достижения") }
         }
 
         StackLayout 
@@ -244,7 +244,7 @@ Page {
                 {
                     anchors.centerIn: parent
                     visible: page.records.length === 0
-                    text: qsTr("Пока нет побед — сыграйте партию")
+                    text: qsTr("Пока нет побед. Сыграйте партию")
                     color: page.cSub; font.pixelSize: 12
                 }
             }
@@ -306,7 +306,7 @@ Page {
                 {
                     anchors.centerIn: parent
                     visible: page.history.length === 0
-                    text: qsTr("История пуста — сыграйте партию")
+                    text: qsTr("История пуста. Сыграйте партию")
                     color: page.cSub; font.pixelSize: 12
                 }
             }
