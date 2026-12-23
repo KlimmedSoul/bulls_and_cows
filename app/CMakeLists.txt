@@ -14,10 +14,8 @@ qt_add_executable(bulls_and_cows MACOSX_BUNDLE WIN32
 
 target_link_libraries(bulls_and_cows PRIVATE bc_core Qt6::Quick Qt6::QuickControls2)
 
-# У звука и реплик по одному экземпляру на движок QML.
+# У звука один экземпляр на движок QML.
 set_source_files_properties(qml/AudioKit.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-
-set_source_files_properties(qml/PlayfulLines.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(bulls_and_cows
   URI bulls_and_cows
@@ -27,7 +25,7 @@ qt_add_qml_module(bulls_and_cows
             qml/ProgressPage.qml qml/SettingsPage.qml qml/ConfirmPopup.qml
             qml/HotseatSecretPage.qml qml/VeilPage.qml
             qml/AchievementToast.qml qml/AudioKit.qml
-            qml/PlayfulLines.qml qml/Pastuh.qml qml/PastuhBubble.qml
+            qml/Pastuh.qml
   # WAV отмечают четыре события. click — нажатие, win — победа,
   # lose — поражение, achievement — получение достижения.
   RESOURCES qml/assets/logo.svg qml/assets/logo_dark.svg

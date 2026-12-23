@@ -16,7 +16,6 @@ namespace bc
   {
     const char* id;
     const char* title;
-    const char* desc;
   };
 
   // Возвращает указатель на начало статического каталога видимых наград.
@@ -41,7 +40,6 @@ namespace bc
   {
     int bulls = 0;
     EventMode mode = EventMode::Single;
-    unsigned digitBulls = 0;
   };
 
   // Снимок завершённой успешной партии для проверки наград за победу.
@@ -60,16 +58,11 @@ namespace bc
     int winnerRounds = 0;
   };
 
-  // Событие, которое мост создаёт после ошибки чтения или проверки профиля.
-  struct SaveTampered {};
-
   // Проверяет первый бык, общее число попыток, одиночный марафон и набор цифр.
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const AttemptScored& event);
   // Проверяет победу без коров, половину лимита с округлением вверх, пресет и повторы.
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const GameWon& event);
   // Возвращает награду, если победитель взял два раунда.
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const MatchWon& event);
-  // Возвращает служебный ID события неверного сохранения.
-  std::vector<AchievementId> onEvent(const PlayerCounters& counters, const SaveTampered& event);
 
 }

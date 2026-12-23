@@ -86,7 +86,7 @@ namespace
   }
 }
 
-// При запуске читаем сохранение. Ошибка загрузки включает состояние tampered.
+// При ошибке загрузки используем стандартные настройки, пока игрок не сбросит сохранение.
 // Генератор создаётся один раз на мост. Сохранение загружается до запуска QML.
 // В сеансе настройки, счётчики и записи берутся из полей моста.
 GameBridge::GameBridge(QObject* parent): QObject(parent), rng_(std::random_device{}()) 
@@ -94,12 +94,11 @@ GameBridge::GameBridge(QObject* parent): QObject(parent), rng_(std::random_devic
   store::LoadResult saved = store::loadStats();
   stats_ = std::move(saved.stats);
   settings_ = std::move(saved.settings);
-  tampered_ = saved.tampered;
+  saveInvalid_ = saved.invalid;
 
-  if (tampered_) 
+  if (saveInvalid_)
   {
     settings_ = store::Settings{};
-    grantAchievements(bc::onEvent(stats_.counters, bc::SaveTampered{}));
   } 
   else if (!isPresetResolution(settings_.resolution)) 
   {
@@ -407,7 +406,6 @@ void GameBridge::finishHotseatRound(bool solved)
 
   emit hotseatChanged();
   emit phaseChanged();
-  emit roundEnded(outcome.winner, text);
 }
 
 // Первый секрет и список попыток очищаются. Итоги прошлого раунда остаются в match_.
@@ -705,7 +703,7 @@ QVariantList GameBridge::recordsList() const
 }
 
 // Сначала записываем пустое сохранение. Сбрасываем состояние в памяти после успешной записи.
-// После успешной записи пустого профиля снимает флаг tampered и обновляет все связанные свойства QML.
+// После успешной записи пустого профиля снимает флаг saveInvalid и обновляет все связанные свойства QML.
 void GameBridge::clearStats() 
 {
   if (!store::saveStats({}, {})) 
@@ -717,10 +715,10 @@ void GameBridge::clearStats()
   stats_ = bc::Stats{};
   settings_ = store::Settings{};
 
-  if (tampered_) 
+  if (saveInvalid_)
   {
-    tampered_ = false;
-    emit tamperedChanged();
+    saveInvalid_ = false;
+    emit saveInvalidChanged();
   }
 
   emit statsChanged();
@@ -779,7 +777,7 @@ QString GameBridge::rescaleSounds() const
 // Передаёт данные текущего сеанса хранилищу. При ошибке записи отправляет saveFailed.
 void GameBridge::saveProgress() 
 {
-  if (!tampered_ && !store::saveStats(stats_, settings_)) 
+  if (!saveInvalid_ && !store::saveStats(stats_, settings_))
   {
     emit saveFailed(tr("Не удалось сохранить данные. Проверьте доступ к файлу сохранения."));
   }
@@ -797,14 +795,13 @@ void GameBridge::reportAttempt(bc::EventMode mode)
 
   event.bulls = last.score.bulls;
   event.mode = mode;
-  event.digitBulls = lastAttemptBullDigits();
   ++stats_.counters.totalAttempts;
 
   if (mode == bc::EventMode::Single) 
   {
     stats_.counters.maxRoundAttempts = std::max(stats_.counters.maxRoundAttempts, attemptsUsed());
   }
-  stats_.counters.digitBullMask |= event.digitBulls;
+  stats_.counters.digitBullMask |= lastAttemptBullDigits();
 
   grantAchievements(bc::onEvent(stats_.counters, event));
 }
@@ -835,7 +832,7 @@ void GameBridge::grantAchievements(const std::vector<bc::AchievementId>& ids)
   {
     if (!stats_.achievements.emplace(std::string(id), nowIso()).second) continue;
 
-    emit achievementUnlocked(QString::fromUtf8(id.data(), static_cast<qsizetype>(id.size())), achievementTitle(id));
+    emit achievementUnlocked(achievementTitle(id));
     any = true;
   }
 
@@ -872,7 +869,6 @@ QVariantList GameBridge::achievementsList() const
 
     row[QStringLiteral("id")] = QString::fromUtf8(d.id);
     row[QStringLiteral("title")] = QString::fromUtf8(d.title);
-    row[QStringLiteral("desc")] = QString::fromUtf8(d.desc);
 
     const auto it = stats_.achievements.find(d.id);
 
@@ -887,7 +883,7 @@ QVariantList GameBridge::achievementsList() const
 // После записи уведомляет экран прогресса через statsChanged.
 void GameBridge::recordFinishedGame(bool won) 
 {
-  if (tampered_) 
+  if (saveInvalid_)
   {
     return;
   }

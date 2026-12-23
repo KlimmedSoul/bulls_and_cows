@@ -16,12 +16,12 @@ namespace store {
     bool fullscreen = false;
   };
 
-  // При неверном файле флаг tampered сообщает мосту, что нужен явный сброс.
+  // При неверном файле флаг invalid сообщает мосту, что нужен явный сброс.
   struct LoadResult 
   {
     bc::Stats stats;
     Settings settings;
-    bool tampered = false;
+    bool invalid = false;
   };
 
   // Возвращает путь из BC_STATS_PATH или из системного каталога данных приложения.

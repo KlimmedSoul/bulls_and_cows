@@ -13,15 +13,15 @@ namespace bc
   {
     constexpr AchievementDef kAchievements[] = 
     {
-      {"first_bull", "Первый бык", "Первая попытка хотя бы с одним быком"},
-      {"bull_paradise", "Бычий рай", "Победить в партии без единой коровы"},
-      {"from_scratch", "Это было просто", "Победить, уложившись в половину лимита попыток"},
-      {"try_harder", "Трайхардер", "Суммарно сделать 100 попыток"},
-      {"into_history", "Это войдёт в историю", "Победить в пресете «Мастер»"},
-      {"marathon", "Марафонец", "Сыграть партию в 15 попыток и больше"},
-      {"digit_collector", "Коллекционер", "Каждая цифра 0-9 побывала быком"},
-      {"repeat_after_me", "Повторюшка", "Победить в партии с включёнными повторами цифр"},
-      {"no_chance", "Без шансов", "Выиграть матч в хот-сите 2:0 по раундам"},
+      {"first_bull", "Первый бык"},
+      {"bull_paradise", "Бычий рай"},
+      {"from_scratch", "Это было просто"},
+      {"try_harder", "Трайхардер"},
+      {"into_history", "Это войдёт в историю"},
+      {"marathon", "Марафонец"},
+      {"digit_collector", "Коллекционер"},
+      {"repeat_after_me", "Повторюшка"},
+      {"no_chance", "Без шансов"},
     };
     constexpr unsigned kAllDigitBulls = 0x3FF;  // биты 0-9
   }
@@ -74,12 +74,6 @@ namespace bc
     std::vector<AchievementId> ids;
     if (e.winnerRounds >= 2) ids.push_back("no_chance");
     return ids;
-  }
-
-  // Возвращает служебный ID события неверного сохранения.
-  std::vector<AchievementId> onEvent(const PlayerCounters&, const SaveTampered&) 
-  {
-    return {"where_am_i"};
   }
 
 }

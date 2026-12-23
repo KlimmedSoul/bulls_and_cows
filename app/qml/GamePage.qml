@@ -91,40 +91,37 @@ Page
         // Показывает номер позиции и цифру в текстовой подсказке.
         function onHintReady(position, digit) 
         {
-            hintText.text = qsTr("Цифра %1 на позиции %2").arg(game.win.num(digit)).arg(game.win.num(position))
+            hintText.text = qsTr("Цифра %1 на позиции %2").arg(String(digit)).arg(String(position))
         }
 
-        // Сбрасывает состояние персонажа при старте и воспроизводит итоговый звук в фазах Won и Lost.
+        // Возвращает нейтральное лицо при старте и воспроизводит итоговый звук.
         function onPhaseChanged() 
         {
             if (bridge.phase === GameBridge.Playing) 
             {
                 hintText.text = ""
-                pastuh.resetFace()
-                pastuh.pinned = false
+                pastuh.emotion = -1
             } 
             else if (bridge.phase === GameBridge.Won) 
             {
                 AudioKit.playWin()
-                pastuh.pinned = true
             } 
             else if (bridge.phase === GameBridge.Lost) 
             {
                 AudioKit.playLose()
-                pastuh.pinned = true
             }
 
             game.bannerCollapsed = false
         }
 
-        // C++ выбирает индекс эмоции. Pastuh использует его для выбора лица и реплики.
+        // C++ выбирает эмоцию, а Pastuh отображает соответствующее лицо.
         function onPastuhEmotion(emotion) 
         { 
-            pastuh.react(emotion) 
+            pastuh.emotion = emotion
         }
 
         // Ставит награду в очередь уведомлений и воспроизводит отдельный звук.
-        function onAchievementUnlocked(achId, title) 
+        function onAchievementUnlocked(title)
         {
             AudioKit.playAchievement()
             achToast.add(title)
@@ -164,8 +161,8 @@ Page
                 Label 
                 {
                     text: bridge.attemptLimit > 0 ? qsTr("Попыток %1 / %2")
-                                .arg(game.win.num(bridge.attemptsUsed))
-                                .arg(game.win.num(bridge.attemptLimit)) : qsTr("Попыток %1").arg(game.win.num(bridge.attemptsUsed))
+                                .arg(String(bridge.attemptsUsed))
+                                .arg(String(bridge.attemptLimit)) : qsTr("Попыток %1").arg(String(bridge.attemptsUsed))
                     color: bridge.attemptLimit > 0 && bridge.attemptLimit - bridge.attemptsUsed <= 2 ? game.win.error : game.win.sub
                     font.pixelSize: 12
                 }
@@ -198,7 +195,7 @@ Page
                 spacing: 10
                 Label 
                 {
-                    text: game.lastRow ? game.win.num(game.lastRow.bulls) + " " + game.plural(game.lastRow.bulls, "бык", "быка", "быков") : "—"
+                    text: game.lastRow ? String(game.lastRow.bulls) + " " + game.plural(game.lastRow.bulls, "бык", "быка", "быков") : "—"
                     color: game.lastRow ? game.win.bull : game.win.sub
                     font.pixelSize: 40
                     font.bold: true
@@ -221,7 +218,7 @@ Page
 
                 Label 
                 {
-                    text: game.lastRow ? game.win.num(game.lastRow.cows) + " " + game.plural(game.lastRow.cows, "корова", "коровы", "коров") : "—"
+                    text: game.lastRow ? String(game.lastRow.cows) + " " + game.plural(game.lastRow.cows, "корова", "коровы", "коров") : "—"
                     color: game.lastRow ? game.win.cow : game.win.sub
                     font.pixelSize: 40
                     font.bold: true
@@ -238,7 +235,6 @@ Page
                 id: pastuh
                 objectName: "Pastuh"
                 visible: !game.hotseat
-                win: game.win
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: 150
                 Layout.preferredHeight: 150
@@ -274,7 +270,7 @@ Page
 
                 Label 
                 {
-                    text: game.win.num(game.verdictBulls)
+                    text: String(game.verdictBulls)
                     color: game.win.bull
                     font.pixelSize: 22
                     font.bold: true
@@ -312,7 +308,7 @@ Page
 
                 Label 
                 {
-                    text: game.win.num(game.verdictCows)
+                    text: String(game.verdictCows)
                     color: game.win.cow
                     font.pixelSize: 22
                     font.bold: true
@@ -371,7 +367,6 @@ Page
 
                 Button 
                 {
-                    id: hintBtn
                     visible: !game.hotseat
                     text: qsTr("💡 Подсказка")
                     flat: true
@@ -421,7 +416,6 @@ Page
 
         Item 
         {
-            id: historyCol
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.rowSpan: 2
@@ -531,7 +525,7 @@ Page
                             
                             Label 
                             { 
-                                text: game.win.num(model.num); 
+                                text: String(model.num);
                                 color: game.win.sub
                                 font.family: game.win.mono; 
                                 Layout.preferredWidth: 28 
@@ -539,7 +533,7 @@ Page
 
                             Label 
                             { 
-                                text: game.win.devilish ? game.win.doom : bridge.length <= 6 ? model.attempt.split("").join(" ") : model.attempt
+                                text: bridge.length <= 6 ? model.attempt.split("").join(" ") : model.attempt
                                 font.family: game.win.mono; 
                                 font.pixelSize: game.attemptFont
                                 Layout.minimumWidth: 0; 
@@ -549,7 +543,7 @@ Page
                             
                             Label 
                             { 
-                                text: game.win.num(model.bulls); 
+                                text: String(model.bulls);
                                 color: game.win.bull
                                 font.family: game.win.mono; 
                                 font.pixelSize: 20
@@ -558,7 +552,7 @@ Page
                             }
                             Label 
                             { 
-                                text: game.win.num(model.cows); 
+                                text: String(model.cows);
                                 color: game.win.cow
                                 font.family: game.win.mono; 
                                 font.pixelSize: 20
@@ -576,7 +570,6 @@ Page
 
             Rectangle 
             {
-                id: endBanner
                 anchors.top: parent.top
                 anchors.topMargin: 8
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -615,7 +608,7 @@ Page
 
                     Label 
                     {
-                        text: bridge.phase === GameBridge.Won ? qsTr("Отгадано за %1 попыток.").arg(game.win.num(bridge.attemptsUsed)) : qsTr("Не отгадано за %1 попыток (лимит).").arg(game.win.num(bridge.attemptsUsed))
+                        text: bridge.phase === GameBridge.Won ? qsTr("Отгадано за %1 попыток.").arg(String(bridge.attemptsUsed)) : qsTr("Не отгадано за %1 попыток (лимит).").arg(String(bridge.attemptsUsed))
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                     }
@@ -626,7 +619,6 @@ Page
                         Layout.topMargin: 4
                         Button 
                         {
-                            id: endAgainBtn
                             text: qsTr("Ещё партию")
                             highlighted: true
                             Layout.fillWidth: true
@@ -636,7 +628,6 @@ Page
 
                         Button 
                         {
-                            id: endMenuBtn
                             text: qsTr("В меню")
                             flat: true
                             Layout.fillWidth: true
@@ -648,7 +639,6 @@ Page
 
                 Button 
                 {
-                    id: endBannerClose
                     anchors.top: parent.top
                     anchors.topMargin: 4
                     anchors.right: parent.right
@@ -662,7 +652,6 @@ Page
 
             Rectangle 
             {
-                id: endChip
                 anchors.top: parent.top
                 anchors.topMargin: 8
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -706,7 +695,6 @@ Page
             Rectangle 
             {
                 // После раунда показываем текущий итог, а после второго итог всего матча.
-                id: hsBanner
                 anchors.top: parent.top
                 anchors.topMargin: 8
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -751,7 +739,7 @@ Page
 
                     Label 
                     {
-                        text: qsTr("Счёт: игрок 1 — %1 · игрок 2 — %2").arg(game.win.num(bridge.hotseatScore[0])).arg(game.win.num(bridge.hotseatScore[1]))
+                        text: qsTr("Счёт: игрок 1 — %1 · игрок 2 — %2").arg(String(bridge.hotseatScore[0])).arg(String(bridge.hotseatScore[1]))
                         color: game.win.sub
                         font.pixelSize: 12
                         Layout.alignment: Qt.AlignHCenter
@@ -763,7 +751,6 @@ Page
                         Layout.topMargin: 4
                         Button 
                         {
-                            id: hsNextBtn
                             objectName: "HotseatNextBtn"
                             visible: !bridge.matchOver
                             text: qsTr("Следующий раунд")
@@ -775,7 +762,6 @@ Page
 
                         Button 
                         {
-                            id: hsRematchBtn
                             objectName: "HotseatRematchBtn"
                             visible: bridge.matchOver
                             text: qsTr("Новый матч")
@@ -787,7 +773,6 @@ Page
 
                         Button 
                         {
-                            id: hsMenuBtn
                             objectName: "HotseatMenuBtn"
                             text: qsTr("В меню")
                             flat: true

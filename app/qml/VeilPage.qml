@@ -28,7 +28,7 @@ Page {
 
         Label 
         {
-            text: qsTr("Раунд %1 из 2 · ход игрока %2").arg(page.win.num(bridge.hotseatRound)).arg(page.win.num(page.guesser + 1))
+            text: qsTr("Раунд %1 из 2 · ход игрока %2").arg(String(bridge.hotseatRound)).arg(String(page.guesser + 1))
             color: page.win.ink
             font.pixelSize: 24
             font.bold: true
@@ -45,8 +45,7 @@ Page {
 
         Button 
         {
-            id: veilBtn
-            text: qsTr("Я игрок %1, начинаю отгадывать").arg(page.win.num(page.guesser + 1))
+            text: qsTr("Я игрок %1, начинаю отгадывать").arg(String(page.guesser + 1))
             highlighted: true
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredHeight: 48

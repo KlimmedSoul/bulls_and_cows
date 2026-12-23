@@ -14,30 +14,25 @@ ApplicationWindow {
     height: 720
     minimumWidth: 400
     visible: true
-    title: win.devilish ? qsTr("Быки и Коровы 👹") : qsTr("Быки и коровы")
+    title: qsTr("Быки и коровы")
 
     property alias stackView: stack
 
     property bool dark: false
-    readonly property bool devilish: bridge.tampered
-    readonly property string doom: "66666666"
-    // Форматирует число для общего интерфейса. Для профиля с ошибкой используется специальная надпись.
-    function num(n) { return devilish ? doom : String(n) }
-
-    // Цвета окна наследуются страницами. Палитра зависит от темы и состояния сохранения.
-    readonly property color bull:    devilish ? "#FF4A1C" : dark ? "#F0964B" : "#C2611E"
-    readonly property color cow:     devilish ? "#C79A2B" : dark ? "#6BB6E8" : "#1D6FA5"
-    readonly property color success: devilish ? "#C79A2B" : dark ? "#62C08A" : "#2F8F5B"
-    readonly property color error:   devilish ? "#FF4A1C" : dark ? "#F07B6F" : "#B3392F"
-    readonly property color sub:     devilish ? "#C79A2B" : dark ? "#98A2BC" : "#8B7D63"
-    readonly property color card:    devilish ? "#2A0E12" : dark ? "#232E4A" : "#FFFCF3"
-    readonly property color line:    devilish ? "#5A1A1F" : dark ? "#33405F" : "#E4D9C3"
-    readonly property color ink:     devilish ? "#F2DCCB" : dark ? "#EAE6DA" : "#3B3122"
-    readonly property color accent:  devilish ? "#FF4A1C" : dark ? "#6FBE8E" : "#3E7A50"
-    readonly property url logo:      dark || devilish ? "assets/logo_dark.svg" : "assets/logo.svg"
+    // Общая палитра светлой и тёмной тем для всех страниц.
+    readonly property color bull:    dark ? "#F0964B" : "#C2611E"
+    readonly property color cow:     dark ? "#6BB6E8" : "#1D6FA5"
+    readonly property color success: dark ? "#62C08A" : "#2F8F5B"
+    readonly property color error:   dark ? "#F07B6F" : "#B3392F"
+    readonly property color sub:     dark ? "#98A2BC" : "#8B7D63"
+    readonly property color card:    dark ? "#232E4A" : "#FFFCF3"
+    readonly property color line:    dark ? "#33405F" : "#E4D9C3"
+    readonly property color ink:     dark ? "#EAE6DA" : "#3B3122"
+    readonly property color accent:  dark ? "#6FBE8E" : "#3E7A50"
+    readonly property url logo:      dark ? "assets/logo_dark.svg" : "assets/logo.svg"
     readonly property string mono: Qt.fontFamilies().includes("JetBrains Mono") ? "JetBrains Mono" : "monospace"
 
-    Material.theme: dark || devilish ? Material.Dark : Material.Light
+    Material.theme: dark ? Material.Dark : Material.Light
 
     // Передаёт звуку подготовленный каталог и применяет сохранённые настройки окна.
     Component.onCompleted: 
@@ -70,12 +65,12 @@ ApplicationWindow {
     }
 
     Material.accent: win.accent
-    Material.background: devilish ? "#1A0508" : dark ? "#182136" : "#F5EEDF"
+    Material.background: dark ? "#182136" : "#F5EEDF"
     Material.foreground: win.ink
 
     header: ToolBar 
     {
-        Material.primary: win.devilish ? "#1A0508" : win.dark ? "#182136" : "#F5EEDF"
+        Material.primary: win.dark ? "#182136" : "#F5EEDF"
         RowLayout 
         {
             anchors.fill: parent

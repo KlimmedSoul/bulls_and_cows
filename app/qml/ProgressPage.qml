@@ -31,12 +31,6 @@ Page {
 
     readonly property string hiddenLabel: "???????"
 
-    // Форматирует показатели для текущего оформления.
-    function n(v) 
-    { 
-        return page.win && page.win.devilish ? page.win.doom : String(v) 
-    }
-
     // Выбирает правильную форму подписи для чисел в сводке и истории.
     function plural(num, one, few, many) 
     {
@@ -71,41 +65,13 @@ Page {
         width: Math.min(560, parent.width - 32)
         spacing: 12
 
-        Rectangle 
+        Label
         {
-            visible: bridge.tampered
+            visible: bridge.saveInvalid
             Layout.fillWidth: true
-            Layout.preferredHeight: tampCol.implicitHeight + 24
-            radius: 12
-            color: page.cCard
-            border.width: 1
-            border.color: page.cError
-            ColumnLayout 
-            {
-                id: tampCol
-                anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
-                Label 
-                {
-                    text: qsTr("Читерить в такой простой игре? Ты серьезно?")
-                    color: page.cError
-                    font.pixelSize: 15
-                    font.bold: true
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                }
-
-                Button 
-                {
-                    objectName: "DevilResetBtn"
-                    text: qsTr("🔥 Сбросить прогресс")
-                    highlighted: true
-                    Layout.alignment: Qt.AlignHCenter
-                    // У кнопки восстановления сразу запрашивает создание нового профиля.
-                    onClicked: bridge.clearStats()
-                }
-            }
+            text: qsTr("Не удалось загрузить сохранение. Чтобы начать заново, нажмите «Сброс статистики».")
+            wrapMode: Text.WordWrap
+            color: page.cError
         }
 
         // Индекс вкладки выбирает содержимое в StackLayout ниже.
@@ -137,7 +103,7 @@ Page {
                         spacing: 0
                         Label 
                         { 
-                            text: page.n(page.summary.played); 
+                            text: String(page.summary.played);
                             font.pixelSize: 34
                             font.family: page.cMono; 
                             color: page.cInk; 
@@ -155,7 +121,7 @@ Page {
                         spacing: 0
                         Label 
                         { 
-                            text: page.n(page.summary.won); 
+                            text: String(page.summary.won);
                             font.pixelSize: 34
                             font.family: page.cMono; 
                             color: page.cSuccess; 
@@ -174,7 +140,7 @@ Page {
                         spacing: 0
                         Label 
                         { 
-                            text: page.n(page.summary.winrate) + "%"; 
+                            text: String(page.summary.winrate) + "%";
                             font.pixelSize: 34
                             font.family: page.cMono; 
                             color: page.cInk; 
@@ -194,7 +160,7 @@ Page {
                         spacing: 0
                         Label 
                         { 
-                            text: page.n(page.summary.avgAttempts.toFixed(1)); 
+                            text: String(page.summary.avgAttempts.toFixed(1));
                             font.pixelSize: 34
                             font.family: page.cMono; 
                             color: page.cInk; 
@@ -224,10 +190,9 @@ Page {
                     objectName: "ClearStatsBtn"
                     text: qsTr("Сброс статистики")
                     flat: true
-                    visible: !bridge.tampered
                     Layout.alignment: Qt.AlignHCenter
                     Layout.bottomMargin: 8
-                    // В обычном режиме просит подтвердить сброс прогресса.
+                    // Открывает диалог подтверждения сброса прогресса.
                     onClicked: resetPop.open()
                 }
             }
@@ -260,7 +225,7 @@ Page {
                             spacing: 10
                             Label 
                             {
-                                text: page.n(modelData.attempts) + " "
+                                text: String(modelData.attempts) + " "
                                       + page.plural(modelData.attempts, "попытка", "попытки", "попыток")
                                       + " · " + modelData.settings + " · " + page.fmtDate(modelData.isoDate)
                                 font.family: page.cMono; 
@@ -321,7 +286,7 @@ Page {
                             Label 
                             {
                                 text: modelData.settings + " · "
-                                      + page.n(modelData.attempts) + " "
+                                      + String(modelData.attempts) + " "
                                       + page.plural(modelData.attempts, "попытка", "попытки", "попыток")
                                       + " · " + page.fmtDate(modelData.isoDate)
                                 font.family: page.cMono; 

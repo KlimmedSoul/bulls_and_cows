@@ -52,7 +52,6 @@ Page {
 
             ModeCard 
             {
-                id: cardGuess
                 objectName: "CardGuess"
                 win: home.win
                 tall: home.wide
@@ -67,7 +66,6 @@ Page {
 
             ModeCard 
             {
-                id: cardHotseat
                 objectName: "CardHotseat"
                 win: home.win
                 tall: home.wide

@@ -94,7 +94,7 @@ Page {
                 onToChanged: if (value > to) value = to
                 contentItem: Text 
                 {
-                    text: page.win.devilish ? page.win.doom : lenSpin.displayText
+                    text: lenSpin.displayText
                     font: lenSpin.font
                     color: page.win.ink
                     horizontalAlignment: Text.AlignHCenter
@@ -107,7 +107,7 @@ Page {
         Label 
         {
             visible: repSwitch.checked && lenSpin.value === 6
-            text: qsTr("с повторами максимум %1 цифр").arg(page.win.num(6))
+            text: qsTr("с повторами максимум %1 цифр").arg(String(6))
             color: page.win.sub
             font.pixelSize: 12
             Layout.leftMargin: 4
@@ -148,7 +148,7 @@ Page {
                 value: 10
                 contentItem: Text 
                 {
-                    text: page.win.devilish ? page.win.doom : limitSpin.displayText
+                    text: limitSpin.displayText
                     font: limitSpin.font
                     color: page.win.ink
                     horizontalAlignment: Text.AlignHCenter
@@ -160,7 +160,7 @@ Page {
 
         Label 
         {
-            text: limitSpin.value === 0 ? qsTr("%1 — играть без лимита").arg(page.win.num(0)) : ""
+            text: limitSpin.value === 0 ? qsTr("%1 — играть без лимита").arg(String(0)) : ""
             color: page.win.sub
             font.pixelSize: 12
         }
@@ -176,7 +176,6 @@ Page {
 
         Button 
         {
-            id: startBtn
             text: qsTr("Начать")
             highlighted: true
             Layout.alignment: Qt.AlignHCenter

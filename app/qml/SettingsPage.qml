@@ -15,12 +15,6 @@ Page {
     readonly property color cSub: win ? win.sub : "gray"
     readonly property color cInk: win ? win.ink : "black"
 
-    // Преобразует число в подпись для активной палитры.
-    function n(v) 
-    { 
-        return page.win && page.win.devilish ? page.win.doom : String(v) 
-    }
-
     // Ищет текущее разрешение в модели списка. Если пункт отсутствует, выбирает стандартный 1280x720.
     function presetIdx() 
     {
@@ -118,7 +112,7 @@ Page {
 
             Label 
             {
-                text: page.n(Math.round(volSlider.value))
+                text: String(Math.round(volSlider.value))
                 color: page.cSub
                 font.pixelSize: 14
             }

@@ -10,7 +10,6 @@ Button {
     property string emoji: ""
     property string title: ""
     property string sub: ""
-    property string hint: ""
     property bool tall: false
     hoverEnabled: true
 
@@ -46,15 +45,6 @@ Button {
             Layout.rightMargin: 4
         }
 
-        Label 
-        {
-            visible: card.hint !== ""
-            text: card.hint
-            font.pixelSize: 11
-            font.bold: true
-            color: card.win ? card.win.accent : "gray"
-            Layout.alignment: Qt.AlignHCenter
-        }
     }
 
     background: Rectangle 

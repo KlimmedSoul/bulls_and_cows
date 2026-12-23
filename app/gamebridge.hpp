@@ -53,8 +53,6 @@ class GameBridge : public QObject
   QVariantList history() const;
   // Секрет для экрана результата. Во время игры возвращает пустую строку.
   QString secret() const;
-  // Размер каталога готовых настроек ядра.
-  int presetCount() const noexcept { return bc::presetCount(); }
   // Показывает, была ли уже выдана подсказка в этой партии.
   bool hintUsed() const noexcept { return hintUsed_; }
   // Номер раунда для экрана передачи устройства, начиная с единицы.
@@ -68,7 +66,7 @@ class GameBridge : public QObject
   // Текст последнего результата для плашки матча.
   QString roundResultText() const { return roundText_; }
   // Состояние ошибки чтения или проверки профиля.
-  bool tampered() const noexcept { return tampered_; }
+  bool saveInvalid() const noexcept { return saveInvalid_; }
   // Сводные показатели по одиночным партиям.
   QVariantMap statsSummary() const;
   // Список последних завершённых одиночных партий.
@@ -139,21 +137,19 @@ class GameBridge : public QObject
   void hintUsedChanged();
   // Передаёт цифру и позицию, начиная с единицы.
   void hintReady(int position, int digit);
-  // Переключает оформление после изменения состояния профиля.
-  void tamperedChanged();
+  // Обновляет сообщение о проблеме с сохранением.
+  void saveInvalidChanged();
   // Обновляет сводку, историю и рекорды.
   void statsChanged();
   // Переключает элементы интерфейса одиночной игры и матча.
   void modeChanged();
   // Обновляет данные раунда, роли, счёт и итог матча.
   void hotseatChanged();
-  // Передаёт итоговую строку и индекс победителя, если он определён.
-  void roundEnded(int winner, const QString& text);
-  // Передаёт ID и заголовок только что открытой награды.
-  void achievementUnlocked(const QString& id, const QString& title);
+  // Передаёт заголовок только что открытой награды.
+  void achievementUnlocked(const QString& title);
   // Обновляет вкладку с наградами.
   void achievementsChanged();
-  // Передаёт индекс из bc::Emotion для выбора изображения и реплики.
+  // Передаёт индекс из bc::Emotion для выбора изображения.
   void pastuhEmotion(int emotion);
   // Сообщает об изменении громкости регулятору и таймеру обработки WAV.
   void volumeChanged();
@@ -173,8 +169,7 @@ class GameBridge : public QObject
   Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
   Q_PROPERTY(QString secret READ secret NOTIFY phaseChanged)
   Q_PROPERTY(bool hintUsed READ hintUsed NOTIFY hintUsedChanged)
-  Q_PROPERTY(int presetCount READ presetCount CONSTANT)
-  Q_PROPERTY(bool tampered READ tampered NOTIFY tamperedChanged)
+  Q_PROPERTY(bool saveInvalid READ saveInvalid NOTIFY saveInvalidChanged)
   Q_PROPERTY(QVariantMap statsSummary READ statsSummary NOTIFY statsChanged)
   Q_PROPERTY(QVariantList historyList READ historyList NOTIFY statsChanged)
   Q_PROPERTY(QVariantList recordsList READ recordsList NOTIFY statsChanged)
@@ -219,5 +214,5 @@ class GameBridge : public QObject
   bool hintUsed_ = false;
   bc::Stats stats_;
   store::Settings settings_;
-  bool tampered_ = false;
+  bool saveInvalid_ = false;
 };

@@ -701,7 +701,7 @@ namespace store {
 
     if (!f.open(QIODevice::ReadOnly)) 
     {
-      r.tampered = true;
+      r.invalid = true;
 
       return r;
     }
@@ -720,7 +720,7 @@ namespace store {
     catch (const std::exception&) 
     {
       r.stats = bc::Stats{};
-      r.tampered = true;
+      r.invalid = true;
     }
 
     return r;

@@ -28,7 +28,7 @@ Page {
 
         Label 
         {
-            text: qsTr("Игрок %1, загадайте число").arg(page.win.num(page.maker + 1))
+            text: qsTr("Игрок %1, загадайте число").arg(String(page.maker + 1))
             font.pixelSize: 20
             font.bold: true
             color: page.win.ink
@@ -37,7 +37,7 @@ Page {
 
         Label 
         {
-            text: qsTr("%1 цифры%2").arg(page.win.num(bridge.length)).arg(bridge.allowRepeat ? "" : qsTr(", без повторов"))
+            text: qsTr("%1 цифры%2").arg(String(bridge.length)).arg(bridge.allowRepeat ? "" : qsTr(", без повторов"))
             color: page.win.sub
             font.pixelSize: 13
             Layout.alignment: Qt.AlignHCenter
