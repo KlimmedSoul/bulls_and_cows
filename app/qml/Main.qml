@@ -141,6 +141,16 @@ ApplicationWindow {
         popExit:   Transition { PropertyAnimation { property: "opacity"; from: 1; to: 0; duration: 150 } }
     }
 
+    AchievementToast {
+        id: achievementToast
+        objectName: "AchievementToast"
+        z: 100
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 8
+        win: ApplicationWindow.window
+    }
+
     // При движении ползунка громкости ждём паузу перед подготовкой новых WAV.
     Timer 
     {
@@ -161,6 +171,11 @@ ApplicationWindow {
     Connections 
     {
         target: bridge
+        function onAchievementUnlocked(title) { achievementToast.add(title) }
+        function onAchievementsChanged() {
+            if (!bridge.achievementsList.some(row => row.date !== ""))
+                achievementToast.clear()
+        }
         // Показывает сообщение об ошибке записи на пять секунд.
         function onSaveFailed(message) { saveError.show(message, 5000) }
         // В матче страницы ввода секрета, ширмы и раунда сменяют друг друга в стеке.

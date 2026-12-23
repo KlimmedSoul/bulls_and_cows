@@ -7,6 +7,7 @@
 
 #include <random>
 #include <string>
+#include <vector>
 
 #include <QtCore/QObject>
 #include <QtCore/QString>
@@ -55,8 +56,8 @@ class GameBridge : public QObject
   QString secret() const;
   // Показывает, была ли уже выдана подсказка в этой партии.
   bool hintUsed() const noexcept { return hintUsed_; }
-  // Номер раунда для экрана передачи устройства, начиная с единицы.
-  int hotseatRound() const noexcept { return match_.round + 1; }
+  // Номер текущего или только что завершённого раунда, начиная с единицы.
+  int hotseatRound() const noexcept;
   // Индекс загадывающего игрока, начиная с нуля.
   int hotseatMaker() const noexcept { return bc::turnIndex(match_.maker); }
   // Очки обоих игроков в порядке их индексов.
@@ -192,13 +193,16 @@ class GameBridge : public QObject
   // Преобразует ошибку цифровой строки в сообщение для поля ввода.
   QString sequenceError(const std::string& sequence) const;
   // Фиксирует результат раунда, меняет роль и готовит итог.
-  void finishHotseatRound(bool guessed);
-  // Добавляет новые награды с датой и посылает сигналы.
-  void grantAchievements(const std::vector<bc::AchievementId>& ids);
+  void finishHotseatRound(bool guessed, std::vector<bc::AchievementId>& unlocked);
+  // Записывает новые награды с датой. Сигналы отправляются после обработки хода.
+  void grantAchievements(const std::vector<bc::AchievementId>& ids,
+                         std::vector<bc::AchievementId>& unlocked);
+  // Обновляет список достижений и показывает награды, оставшиеся в профиле.
+  void notifyAchievements(const std::vector<bc::AchievementId>& unlocked);
   // Заполняет счётчики и проверяет награды после попытки.
-  void reportAttempt();
+  void reportAttempt(std::vector<bc::AchievementId>& unlocked);
   // Проверяет награды, которые выдаются после завершения партии или раунда.
-  void reportRoundFinished(bool won);
+  void reportRoundFinished(bool won, std::vector<bc::AchievementId>& unlocked);
   // Возвращает битовую маску цифр последней попытки, которые совпали на своей позиции.
   unsigned lastAttemptBullDigits() const;
   // Запрашивает запись текущего профиля и сообщает о сбое.

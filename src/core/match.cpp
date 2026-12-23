@@ -2,11 +2,18 @@
 
 #include "core/match.hpp"
 
+#include <stdexcept>
+
 namespace bc {
 
   // Фиксирует количество попыток и успех текущего отгадывающего, меняет загадывающего и возвращает итог.
   RoundOutcome finishRound(MatchState& match, bool guessed, int attemptsTaken) 
   {
+    if (matchFinished(match))
+    {
+      throw std::logic_error("The match is already finished");
+    }
+
     // Результат записываем для отгадывающего до передачи роли загадывающего.
     const int maker = turnIndex(match.maker);
     const int guesser = turnIndex(otherTurn(match.maker));

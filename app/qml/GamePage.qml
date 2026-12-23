@@ -119,24 +119,6 @@ Page
         { 
             pastuh.emotion = emotion
         }
-
-        // Ставит награду в очередь уведомлений и воспроизводит отдельный звук.
-        function onAchievementUnlocked(title)
-        {
-            AudioKit.playAchievement()
-            achToast.add(title)
-        }
-    }
-
-    AchievementToast 
-    {
-        id: achToast
-        objectName: "AchievementToast"
-        z: 100
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: 8
-        win: game.win
     }
 
     GridLayout 
@@ -335,6 +317,7 @@ Page
                     id: guessField
                     Layout.fillWidth: true
                     Layout.preferredHeight: 52
+                    enabled: bridge.phase === GameBridge.Playing
                     maximumLength: bridge.length
                     inputMethodHints: Qt.ImhDigitsOnly
                     validator: RegularExpressionValidator 
@@ -346,7 +329,7 @@ Page
                     horizontalAlignment: TextInput.AlignHCenter
                     placeholderText: "• ".repeat(bridge.length).trim()
                     // Клавиша Enter отправляет попытку через тот же обработчик, что и кнопка.
-                    onAccepted: guessBtn.clicked()
+                    onAccepted: if (guessBtn.enabled) guessBtn.clicked()
                 }
 
                 Button 
@@ -355,7 +338,7 @@ Page
                     id: guessBtn
                     text: game.hotseat ? qsTr("Вердикт") : qsTr("Проверка")
                     highlighted: true
-                    enabled: guessField.text.length === bridge.length
+                    enabled: bridge.phase === GameBridge.Playing && guessField.text.length === bridge.length
                     // Вызывает submitGuess для одиночной игры или submitVerdict для матча вдвоём.
                     onClicked: {
                         AudioKit.playClick()

@@ -10,14 +10,19 @@ Rectangle {
     property bool showing: false
     property var queue: []
 
-    // Добавляет заголовок и оставляет не более двух уведомлений в очереди ожидания.
-    // Когда показ свободен, запускает первое уведомление сразу.
+    // Показывает все награды по порядку, включая несколько наград за один ход.
     function add(title) {
         queue.push(title)
-        if (queue.length > 2)
-            queue.shift()
         if (!showing)
             next()
+    }
+
+    // При сбросе профиля убирает его незавершённые уведомления.
+    function clear() {
+        queue = []
+        showAnim.stop()
+        showing = false
+        opacity = 0
     }
 
     // Показывает следующую награду или скрывает уведомление при пустой очереди.
@@ -28,6 +33,7 @@ Rectangle {
         }
         titleText.text = qsTr("🏆 %1").arg(queue.shift())
         showing = true
+        AudioKit.playAchievement()
         showAnim.restart()
     }
 
