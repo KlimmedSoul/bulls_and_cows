@@ -33,7 +33,7 @@ namespace bc
     unsigned digitBullMask = 0;
   };
 
-  // Число быков в принятой попытке.
+  // Число быков в попытке.
   struct AttemptScored 
   {
     int bulls = 0;
@@ -51,17 +51,17 @@ namespace bc
     bool anyCows = false;
   };
 
-  // Число раундов, зачтённых победителю матча.
+  // Число раундов до победы.
   struct MatchWon 
   {
     int winnerRounds = 0;
   };
 
-  // Проверяет первый бык, общее число попыток и набор цифр.
+  // Проверяет "Первый бык", "Трайхардер", "Марафонец", "Коллекционер".
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const AttemptScored& event);
-  // Проверяет марафон и условия наград за победу.
+  // Проверяет "Марафонец", "Бычий рай", "Это было просто", "Это войдет в историю" и "Повторюшка".
   std::vector<AchievementId> onEvent(const RoundFinished& event);
-  // Возвращает награду, если победитель взял два раунда.
+  // Проверяет "Без шансов"
   std::vector<AchievementId> onEvent(const PlayerCounters& counters, const MatchWon& event);
 
 }

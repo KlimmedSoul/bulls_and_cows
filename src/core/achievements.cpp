@@ -38,6 +38,7 @@ namespace bc
     return sizeof(kAchievements) / sizeof(kAchievements[0]);
   }
 
+  // Ачивки "Первый бык", "Трайхардер", "Марафонец", "Коллекционер".
   std::vector<AchievementId> onEvent(const PlayerCounters& c, const AttemptScored& e) 
   {
     std::vector<AchievementId> ids;
@@ -50,6 +51,7 @@ namespace bc
     return ids;
   }
 
+  // Ачивки "Марафонец", "Бычий рай", "Это было просто", "Это войдет в историю" и "Повторюшка".
   std::vector<AchievementId> onEvent(const RoundFinished& e)
   {
     std::vector<AchievementId> ids;
@@ -68,7 +70,7 @@ namespace bc
     return ids;
   }
 
-  // Возвращает награду, если победитель взял два раунда.
+  // Ачивка "Без шансов"
   std::vector<AchievementId> onEvent(const PlayerCounters&, const MatchWon& e) 
   {
     std::vector<AchievementId> ids;
